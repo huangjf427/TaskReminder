@@ -20,7 +20,12 @@
       "Bash(taskkill *)",
       "Bash(echo.)",
       "Bash(copy *)",
-      "Bash(rmdir *)"
+      "Bash(rmdir *)",
+      "Bash(git push *)",
+      "Bash(git config *)",
+      "Bash(git remote *)",
+      "Bash(ssh-keygen *)",
+      "Bash(ssh *)"
     ]
   },
   "$version": 4
