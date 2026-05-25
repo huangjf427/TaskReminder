@@ -1,0 +1,26 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(npm init *)",
+      "Bash(npm install *)",
+      "Bash(npm config *)",
+      "Bash(npm cache *)",
+      "Bash(python *)",
+      "Bash(python3 *)",
+      "Bash(pip install *)",
+      "Bash(dir *)",
+      "Bash(node *)",
+      "Bash(set *)",
+      "Bash(npx *)",
+      "Bash(rm *)",
+      "Bash(mkdir *)",
+      "Bash(npm run *)",
+      "Bash(timeout *)",
+      "Bash(type *)",
+      "Bash(taskkill *)",
+      "Bash(echo.)",
+      "Bash(copy *)"
+    ]
+  },
+  "$version": 4
+}
