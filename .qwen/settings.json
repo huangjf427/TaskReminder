@@ -25,7 +25,14 @@
       "Bash(git config *)",
       "Bash(git remote *)",
       "Bash(ssh-keygen *)",
-      "Bash(ssh *)"
+      "Bash(ssh *)",
+      "Bash(pushd *)",
+      "Bash(pnpm install)",
+      "Bash(pnpm install *)",
+      "Bash(echo *)",
+      "Read(C:\\Users\\HHYun/**)",
+      "Read(C:\\Users\\HHYun\\.understand-anything\\understand-anything-plugin\\packages\\dashboard/**)",
+      "Read(C:\\Users\\HHYun\\.understand-anything\\understand-anything-plugin/**)"
     ]
   },
   "$version": 4

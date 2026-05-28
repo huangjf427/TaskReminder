@@ -1,0 +1,427 @@
+{
+  "version": "1.0.0",
+  "gitCommitHash": "f91a30c05884194ade646757d580e4b19723f4aa",
+  "generatedAt": "2026-05-28T05:20:13.492Z",
+  "files": {
+    "QWEN.md": {
+      "filePath": "QWEN.md",
+      "contentHash": "d5cf94406aa3b85baa1bb1894366eb70d0a30d460cfdb12ae84d3a2503a60b64",
+      "functions": [],
+      "classes": [],
+      "imports": [],
+      "exports": [],
+      "totalLines": 2,
+      "hasStructuralAnalysis": true
+    },
+    "SPEC.md": {
+      "filePath": "SPEC.md",
+      "contentHash": "2dc2afeb4f2fe1d723fd01a48bd627ff9810139d478ba40df01f5ed0e42e84ac",
+      "functions": [],
+      "classes": [],
+      "imports": [],
+      "exports": [],
+      "totalLines": 113,
+      "hasStructuralAnalysis": true
+    },
+    "index.html": {
+      "filePath": "index.html",
+      "contentHash": "a6d85a2a4821ba3b6ed15c5bc17435ad418c9588cf4ea3c4eae64ffd24f59565",
+      "functions": [],
+      "classes": [],
+      "imports": [],
+      "exports": [],
+      "totalLines": 14,
+      "hasStructuralAnalysis": false
+    },
+    "package.json": {
+      "filePath": "package.json",
+      "contentHash": "a6e69892da50cdd66b0548f048fabed7fea0919754226ce0fc42dfd3e911d5be",
+      "functions": [],
+      "classes": [],
+      "imports": [],
+      "exports": [],
+      "totalLines": 73,
+      "hasStructuralAnalysis": true
+    },
+    "tsconfig.electron.json": {
+      "filePath": "tsconfig.electron.json",
+      "contentHash": "8bfb93e1f05f21a13d16d33ac4769245f1fc1d964581642838c5f302a8d3f63e",
+      "functions": [],
+      "classes": [],
+      "imports": [],
+      "exports": [],
+      "totalLines": 17,
+      "hasStructuralAnalysis": true
+    },
+    "tsconfig.json": {
+      "filePath": "tsconfig.json",
+      "contentHash": "2564e8bbe8c8849ffca9686e49d9a9286d80047e9caa7952da2a362a3d3783f6",
+      "functions": [],
+      "classes": [],
+      "imports": [],
+      "exports": [],
+      "totalLines": 29,
+      "hasStructuralAnalysis": true
+    },
+    "vite.config.ts": {
+      "filePath": "vite.config.ts",
+      "contentHash": "12d18a7153f1114286ca4fe73c122d2cc44edac85080c67d57d058896ae450c6",
+      "functions": [],
+      "classes": [],
+      "imports": [
+        {
+          "source": "vite",
+          "specifiers": [
+            "defineConfig"
+          ]
+        },
+        {
+          "source": "@vitejs/plugin-react",
+          "specifiers": [
+            "react"
+          ]
+        },
+        {
+          "source": "path",
+          "specifiers": [
+            "resolve"
+          ]
+        }
+      ],
+      "exports": [],
+      "totalLines": 22,
+      "hasStructuralAnalysis": true
+    },
+    "src/electron/main.ts": {
+      "filePath": "src/electron/main.ts",
+      "contentHash": "cc00a2ffb4d630374925cf899cc077fa318e8583517658d4eb006bdfd423bdbf",
+      "functions": [
+        {
+          "name": "createWindow",
+          "params": [],
+          "returnType": "void",
+          "exported": false,
+          "lineCount": 37
+        },
+        {
+          "name": "createTray",
+          "params": [],
+          "returnType": "void",
+          "exported": false,
+          "lineCount": 50
+        },
+        {
+          "name": "createDefaultIcon",
+          "params": [],
+          "returnType": "NativeImage",
+          "exported": false,
+          "lineCount": 12
+        },
+        {
+          "name": "showReminder",
+          "params": [],
+          "returnType": "void",
+          "exported": false,
+          "lineCount": 23
+        },
+        {
+          "name": "startReminder",
+          "params": [],
+          "returnType": "void",
+          "exported": false,
+          "lineCount": 11
+        }
+      ],
+      "classes": [],
+      "imports": [
+        {
+          "source": "electron",
+          "specifiers": [
+            "app",
+            "BrowserWindow",
+            "Tray",
+            "Menu",
+            "ipcMain",
+            "Notification",
+            "nativeImage",
+            "NativeImage"
+          ]
+        },
+        {
+          "source": "path",
+          "specifiers": [
+            "* as path"
+          ]
+        },
+        {
+          "source": "electron-store",
+          "specifiers": [
+            "Store"
+          ]
+        }
+      ],
+      "exports": [],
+      "totalLines": 213,
+      "hasStructuralAnalysis": true
+    },
+    "src/electron/preload.ts": {
+      "filePath": "src/electron/preload.ts",
+      "contentHash": "10efef870ccb8d688d47d421fe3b337e58bd1ea765409f719bee97957d4143d6",
+      "functions": [],
+      "classes": [],
+      "imports": [
+        {
+          "source": "electron",
+          "specifiers": [
+            "contextBridge",
+            "ipcRenderer"
+          ]
+        }
+      ],
+      "exports": [],
+      "totalLines": 24,
+      "hasStructuralAnalysis": true
+    },
+    "src/App.tsx": {
+      "filePath": "src/App.tsx",
+      "contentHash": "895f482c8fe72771467681aa95204d8d0c989426c0959b00e951b0a788b5f1eb",
+      "functions": [
+        {
+          "name": "App",
+          "params": [],
+          "exported": false,
+          "lineCount": 171
+        }
+      ],
+      "classes": [],
+      "imports": [
+        {
+          "source": "react",
+          "specifiers": [
+            "React",
+            "useState",
+            "useEffect",
+            "useCallback"
+          ]
+        },
+        {
+          "source": "@mui/material",
+          "specifiers": [
+            "Container",
+            "Typography",
+            "Box",
+            "Button",
+            "IconButton",
+            "Snackbar",
+            "Alert"
+          ]
+        },
+        {
+          "source": "@mui/icons-material",
+          "specifiers": [
+            "RefreshIcon",
+            "AddIcon"
+          ]
+        },
+        {
+          "source": "./TaskList",
+          "specifiers": [
+            "TaskList"
+          ]
+        },
+        {
+          "source": "./TaskForm",
+          "specifiers": [
+            "TaskForm"
+          ]
+        },
+        {
+          "source": "./types",
+          "specifiers": [
+            "Task"
+          ]
+        }
+      ],
+      "exports": [],
+      "totalLines": 201,
+      "hasStructuralAnalysis": true
+    },
+    "src/TaskForm.tsx": {
+      "filePath": "src/TaskForm.tsx",
+      "contentHash": "ff6e45aee1183732237bb0c11bddd78ae06098f552e4a7b0831b84c3c7c65295",
+      "functions": [
+        {
+          "name": "TaskForm",
+          "params": [
+            "{ task, onSave, onCancel }"
+          ],
+          "exported": false,
+          "lineCount": 87
+        }
+      ],
+      "classes": [],
+      "imports": [
+        {
+          "source": "react",
+          "specifiers": [
+            "React",
+            "useState",
+            "useEffect"
+          ]
+        },
+        {
+          "source": "@mui/material",
+          "specifiers": [
+            "Box",
+            "TextField",
+            "Button",
+            "FormControl",
+            "InputLabel",
+            "Select",
+            "MenuItem",
+            "Paper",
+            "Typography"
+          ]
+        },
+        {
+          "source": "./types",
+          "specifiers": [
+            "Task",
+            "Priority"
+          ]
+        }
+      ],
+      "exports": [],
+      "totalLines": 110,
+      "hasStructuralAnalysis": true
+    },
+    "src/TaskList.tsx": {
+      "filePath": "src/TaskList.tsx",
+      "contentHash": "db4386a6eb47a615fb9252e1766444679c189fe27da4043efe5098bc1dd3452c",
+      "functions": [
+        {
+          "name": "TaskList",
+          "params": [
+            "{\n  tasks,\n  filter,\n  onFilterChange,\n  onToggleComplete,\n  onEdit,\n  onDelete,\n}"
+          ],
+          "exported": false,
+          "lineCount": 114
+        }
+      ],
+      "classes": [],
+      "imports": [
+        {
+          "source": "react",
+          "specifiers": [
+            "React"
+          ]
+        },
+        {
+          "source": "@mui/material",
+          "specifiers": [
+            "Box",
+            "List",
+            "ListItem",
+            "ListItemText",
+            "ListItemIcon",
+            "Checkbox",
+            "IconButton",
+            "Chip",
+            "Paper",
+            "ToggleButtonGroup",
+            "ToggleButton"
+          ]
+        },
+        {
+          "source": "@mui/icons-material",
+          "specifiers": [
+            "EditIcon",
+            "DeleteIcon",
+            "WarningIcon"
+          ]
+        },
+        {
+          "source": "./types",
+          "specifiers": [
+            "Task",
+            "Priority"
+          ]
+        }
+      ],
+      "exports": [],
+      "totalLines": 155,
+      "hasStructuralAnalysis": true
+    },
+    "src/index.css": {
+      "filePath": "src/index.css",
+      "contentHash": "e78380d6321471a027325381d6f2813cfabc1107d6ba36e994236551ca1d526e",
+      "functions": [],
+      "classes": [],
+      "imports": [],
+      "exports": [],
+      "totalLines": 11,
+      "hasStructuralAnalysis": false
+    },
+    "src/main-renderer.tsx": {
+      "filePath": "src/main-renderer.tsx",
+      "contentHash": "40b781d7a6321427ea57c9a8d64523e020b2ea73a593577fdb4ae371f673f716",
+      "functions": [],
+      "classes": [],
+      "imports": [
+        {
+          "source": "react",
+          "specifiers": [
+            "React"
+          ]
+        },
+        {
+          "source": "react-dom/client",
+          "specifiers": [
+            "ReactDOM"
+          ]
+        },
+        {
+          "source": "@mui/material",
+          "specifiers": [
+            "ThemeProvider",
+            "createTheme",
+            "CssBaseline"
+          ]
+        },
+        {
+          "source": "./App",
+          "specifiers": [
+            "App"
+          ]
+        },
+        {
+          "source": "./index.css",
+          "specifiers": []
+        }
+      ],
+      "exports": [],
+      "totalLines": 44,
+      "hasStructuralAnalysis": true
+    },
+    "src/types.ts": {
+      "filePath": "src/types.ts",
+      "contentHash": "70d8eec8e604468004d047867862f6026caa44fa646d320f6e363d65449841cf",
+      "functions": [],
+      "classes": [],
+      "imports": [],
+      "exports": [],
+      "totalLines": 12,
+      "hasStructuralAnalysis": true
+    },
+    "src/vite-env.d.ts": {
+      "filePath": "src/vite-env.d.ts",
+      "contentHash": "65996936fbb042915f7b74a200fcdde7e410f32a669b1ab9597cfaa4b0faddb5",
+      "functions": [],
+      "classes": [],
+      "imports": [],
+      "exports": [],
+      "totalLines": 2,
+      "hasStructuralAnalysis": true
+    }
+  }
+}

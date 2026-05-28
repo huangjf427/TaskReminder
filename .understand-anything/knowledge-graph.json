@@ -1,0 +1,105 @@
+{
+  "version": "1.0.0",
+  "project": {
+    "name": "TaskReminder",
+    "languages": ["css", "html", "javascript", "markdown", "typescript"],
+    "frameworks": ["Electron", "Material-UI", "React", "TypeScript", "Vite", "electron-store"],
+    "description": "任务检查表提醒应用 - 每隔2小时提醒用户更新任务，提供 Windows 桌面端任务管理功能，包含系统托盘、定时通知和本地数据持久化。",
+    "analyzedAt": "2026-05-28T04:55:00Z",
+    "gitCommitHash": "f91a30c05884194ade646757d580e4b19723f4aa"
+  },
+  "nodes": [
+    {"id":"document:SPEC.md","type":"document","name":"SPEC.md","filePath":"SPEC.md","summary":"任务检查表提醒应用（TaskReminder）的完整规范文档，涵盖项目概述、技术栈选型、UI/UX 设计规范、核心功能需求和验收标准。","tags":["documentation","specification","project-requirements"],"complexity":"moderate"},
+    {"id":"document:QWEN.md","type":"document","name":"QWEN.md","filePath":"QWEN.md","summary":"项目开发辅助配置文件，包含 Electron Builder 二进制文件镜像地址。","tags":["documentation","build-configuration"],"complexity":"simple"},
+    {"id":"file:index.html","type":"file","name":"index.html","filePath":"index.html","summary":"React 应用的入口 HTML 文件，定义根容器 div#root，加载 /src/main-renderer.tsx 作为模块入口。","tags":["entry-point","markup"],"complexity":"simple"},
+    {"id":"config:package.json","type":"config","name":"package.json","filePath":"package.json","summary":"项目核心配置文件：定义名称 task-reminder v1.0.0，主入口 dist-electron/main.js，依赖 @mui/material、react、electron-store，开发依赖包括 TypeScript、Vite、electron-builder。","tags":["configuration","build-system","dependency-management"],"complexity":"simple"},
+    {"id":"config:tsconfig.json","type":"config","name":"tsconfig.json","filePath":"tsconfig.json","summary":"TypeScript 编译器配置：target ES2017，module nodenext，jsx react-jsx，启用 strict 模式和装饰器支持。","tags":["configuration","typescript","build-system"],"complexity":"simple"},
+    {"id":"config:tsconfig.electron.json","type":"config","name":"tsconfig.electron.json","filePath":"tsconfig.electron.json","summary":"Electron 端（main + preload）独立 TypeScript 编译配置：继承 tsconfig.json，使用 CommonJS 模块和 ES2017 target。","tags":["configuration","typescript","electron"],"complexity":"simple"},
+    {"id":"config:vite.config.ts","type":"config","name":"vite.config.ts","filePath":"vite.config.ts","summary":"Vite 打包器配置：使用 @vitejs/plugin-react 插件，入口文件 index.html，输出目录 dist。","tags":["configuration","build-system","vite"],"complexity":"simple"},
+    {"id":"file:src/main-renderer.tsx","type":"file","name":"main-renderer.tsx","filePath":"src/main-renderer.tsx","summary":"Renderer 进程入口点，初始化 React 18 Root 并挂载 App 组件到 DOM。","tags":["entry-point","renderer","react"],"complexity":"simple"},
+    {"id":"file:src/App.tsx","type":"file","name":"App.tsx","filePath":"src/App.tsx","summary":"主应用组件，管理任务列表状态、定时提醒逻辑、任务增删改查操作和 Snackbar 通知显示。","tags":["component","task-management","timer","state-management"],"complexity":"moderate"},
+    {"id":"function:src/App.tsx:App","type":"function","name":"App","filePath":"src/App.tsx","lineRange":[28,198],"summary":"React 函数组件，实现完整的任务管理 UI 逻辑，包括加载/保存任务、定时提醒回调、添加/编辑/删除/完成任务的 handler。","tags":["component","hook","event-handler"],"complexity":"moderate"},
+    {"id":"file:src/TaskList.tsx","type":"file","name":"TaskList.tsx","filePath":"src/TaskList.tsx","summary":"任务列表展示组件，根据筛选条件渲染任务项，提供勾选完成、编辑和删除操作入口。","tags":["component","task-display","filter"],"complexity":"moderate"},
+    {"id":"function:src/TaskList.tsx:TaskList","type":"function","name":"TaskList","filePath":"src/TaskList.tsx","lineRange":[39,152],"summary":"接收任务数组和筛选参数，按状态分类展示任务列表，每个任务项显示复选框、标题、优先级标签、截止日期和操作按钮。","tags":["component","list-rendering","filter"],"complexity":"moderate"},
+    {"id":"file:src/TaskForm.tsx","type":"file","name":"TaskForm.tsx","filePath":"src/TaskForm.tsx","summary":"任务表单组件，用于创建和编辑任务，包含标题、描述、优先级和截止日期输入字段。","tags":["component","form","task-input"],"complexity":"moderate"},
+    {"id":"function:src/TaskForm.tsx:TaskForm","type":"function","name":"TaskForm","filePath":"src/TaskForm.tsx","lineRange":[21,107],"summary":"受控表单组件，同步编辑状态到本地 state，提交时验证必填字段并调用 onSave 回调。","tags":["component","form","controlled-input"],"complexity":"moderate"},
+    {"id":"file:src/types.ts","type":"file","name":"types.ts","filePath":"src/types.ts","summary":"TypeScript 类型定义文件，导出 Task 接口及 TaskFilter 枚举，被多个组件引用。","tags":["type-definition","shared-types","data-model"],"complexity":"simple"},
+    {"id":"file:src/index.css","type":"file","name":"index.css","filePath":"src/index.css","summary":"全局 CSS 样式表，定义应用基础样式和主题变量。","tags":["styles","global","css"],"complexity":"simple"},
+    {"id":"file:src/vite-env.d.ts","type":"file","name":"vite-env.d.ts","filePath":"src/vite-env.d.ts","summary":"Vite 环境变量类型声明文件，供 TypeScript 识别 import.meta.env。","tags":["type-declaration","vite"],"complexity":"simple"},
+    {"id":"file:src/electron/main.ts","type":"file","name":"main.ts","filePath":"src/electron/main.ts","summary":"Electron 主进程入口，创建主窗口、系统托盘、定时提醒逻辑，处理 IPC 通信和数据持久化。","tags":["entry-point","electron-main","system-tray","timer","ipc"],"complexity":"complex"},
+    {"id":"function:src/electron/main.ts:createWindow","type":"function","name":"createWindow","filePath":"src/electron/main.ts","lineRange":[36,72],"summary":"创建 Electron BrowserWindow，设置尺寸 800x600，最小尺寸 600x400。","tags":["window-management","browser-window"],"complexity":"simple"},
+    {"id":"function:src/electron/main.ts:createTray","type":"function","name":"createTray","filePath":"src/electron/main.ts","lineRange":[74,123],"summary":"初始化系统托盘图标，创建右键菜单（显示窗口、退出），绑定托盘点击事件切换窗口可见性。","tags":["system-tray","context-menu"],"complexity":"moderate"},
+    {"id":"function:src/electron/main.ts:createDefaultIcon","type":"function","name":"createDefaultIcon","filePath":"src/electron/main.ts","lineRange":[125,136],"summary":"生成默认的 16x16 空白 PNG 图标，用于托盘显示。","tags":["icon-generation","native-image"],"complexity":"simple"},
+    {"id":"function:src/electron/main.ts:showReminder","type":"function","name":"showReminder","filePath":"src/electron/main.ts","lineRange":[138,160],"summary":"触发定时提醒：发送桌面通知、显示主窗口、通过 IPC 向 renderer 进程发送提醒信号。","tags":["notification","ipc","reminder"],"complexity":"simple"},
+    {"id":"function:src/electron/main.ts:startReminder","type":"function","name":"startReminder","filePath":"src/electron/main.ts","lineRange":[162,172],"summary":"启动每 2 小时的定时器，循环调用 showReminder 触发提醒。","tags":["timer","interval","reminder-scheduler"],"complexity":"simple"},
+    {"id":"file:src/electron/preload.ts","type":"file","name":"preload.ts","filePath":"src/electron/preload.ts","summary":"Electron preload 脚本，暴露安全的 API 到 window.electronAPI，桥接 IPC 通道连接 main 和 renderer 进程。","tags":["preload","ipc-bridge","security","api-exposure"],"complexity":"moderate"}
+  ],
+  "edges": [
+    {"source":"file:src/main-renderer.tsx","target":"file:src/App.tsx","type":"imports","direction":"forward","weight":0.7},
+    {"source":"file:src/main-renderer.tsx","target":"file:src/index.css","type":"imports","direction":"forward","weight":0.7},
+    {"source":"file:src/App.tsx","target":"file:src/TaskList.tsx","type":"imports","direction":"forward","weight":0.7},
+    {"source":"file:src/App.tsx","target":"file:src/TaskForm.tsx","type":"imports","direction":"forward","weight":0.7},
+    {"source":"file:src/App.tsx","target":"file:src/types.ts","type":"imports","direction":"forward","weight":0.7},
+    {"source":"file:src/TaskForm.tsx","target":"file:src/types.ts","type":"imports","direction":"forward","weight":0.7},
+    {"source":"file:src/TaskList.tsx","target":"file:src/types.ts","type":"imports","direction":"forward","weight":0.7},
+    {"source":"file:src/App.tsx","target":"function:src/App.tsx:App","type":"contains","direction":"forward","weight":1.0},
+    {"source":"file:src/TaskList.tsx","target":"function:src/TaskList.tsx:TaskList","type":"contains","direction":"forward","weight":1.0},
+    {"source":"file:src/TaskForm.tsx","target":"function:src/TaskForm.tsx:TaskForm","type":"contains","direction":"forward","weight":1.0},
+    {"source":"file:src/electron/main.ts","target":"function:src/electron/main.ts:createWindow","type":"contains","direction":"forward","weight":1.0},
+    {"source":"file:src/electron/main.ts","target":"function:src/electron/main.ts:createTray","type":"contains","direction":"forward","weight":1.0},
+    {"source":"file:src/electron/main.ts","target":"function:src/electron/main.ts:createDefaultIcon","type":"contains","direction":"forward","weight":1.0},
+    {"source":"file:src/electron/main.ts","target":"function:src/electron/main.ts:showReminder","type":"contains","direction":"forward","weight":1.0},
+    {"source":"file:src/electron/main.ts","target":"function:src/electron/main.ts:startReminder","type":"contains","direction":"forward","weight":1.0},
+    {"source":"function:src/App.tsx:App","target":"file:src/electron/preload.ts","type":"calls","direction":"forward","weight":0.8},
+    {"source":"config:vite.config.ts","target":"file:index.html","type":"configures","direction":"forward","weight":0.6},
+    {"source":"config:tsconfig.json","target":"file:src/main-renderer.tsx","type":"configures","direction":"forward","weight":0.6},
+    {"source":"config:tsconfig.electron.json","target":"file:src/electron/main.ts","type":"configures","direction":"forward","weight":0.6},
+    {"source":"document:SPEC.md","target":"config:package.json","type":"documents","direction":"forward","weight":0.5},
+    {"source":"document:SPEC.md","target":"file:src/App.tsx","type":"documents","direction":"forward","weight":0.5},
+    {"source":"document:SPEC.md","target":"file:src/electron/main.ts","type":"documents","direction":"forward","weight":0.5}
+  ],
+  "layers": [
+    {
+      "id": "layer:main-process",
+      "name": "主进程 (Main Process)",
+      "description": "Electron 主进程负责创建窗口、系统托盘，以及定时提醒逻辑。通过 IPC 通道与渲染进程通信。",
+      "nodeIds": ["file:src/electron/main.ts","function:src/electron/main.ts:createWindow","function:src/electron/main.ts:createTray","function:src/electron/main.ts:createDefaultIcon","function:src/electron/main.ts:showReminder","function:src/electron/main.ts:startReminder","file:src/electron/preload.ts"]
+    },
+    {
+      "id": "layer:renderer-process",
+      "name": "渲染进程 (Renderer Process)",
+      "description": "基于 React 的 UI 渲染层，包含入口组件、任务列表、任务表单及类型定义和样式。",
+      "nodeIds": ["file:src/main-renderer.tsx","file:src/App.tsx","function:src/App.tsx:App","file:src/TaskList.tsx","function:src/TaskList.tsx:TaskList","file:src/TaskForm.tsx","function:src/TaskForm.tsx:TaskForm","file:src/types.ts","file:src/index.css","file:src/vite-env.d.ts"]
+    },
+    {
+      "id": "layer:configuration",
+      "name": "配置 (Configuration)",
+      "description": "项目构建和编译相关的配置文件，包括包管理、TypeScript 和 Vite 设置。",
+      "nodeIds": ["config:package.json","config:tsconfig.json","config:tsconfig.electron.json","config:vite.config.ts"]
+    },
+    {
+      "id": "layer:documentation",
+      "name": "文档 (Documentation)",
+      "description": "项目规范说明和开发辅助配置文档。",
+      "nodeIds": ["document:SPEC.md","document:QWEN.md"]
+    },
+    {
+      "id": "layer:build-entry",
+      "name": "构建入口 (Build Entry)",
+      "description": "HTML 入口文件，作为 Electron 窗口的页面入口。",
+      "nodeIds": ["file:index.html"]
+    }
+  ],
+  "tour": [
+    {"order":1,"title":"项目总览与规范","description":"阅读 SPEC.md，了解 TaskReminder 的项目定位、核心功能（任务管理 + 定时提醒）以及 UI/UX 设计规范。","nodeIds":["document:SPEC.md"]},
+    {"order":2,"title":"构建配置与依赖","description":"查看 package.json 中的脚本命令和依赖列表，了解 Electron + React 的技术栈组成。","nodeIds":["config:package.json","config:vite.config.ts","config:tsconfig.json","config:tsconfig.electron.json"]},
+    {"order":3,"title":"HTML 入口与浏览器加载","description":"阅读 index.html，了解 Vite 打包后的 HTML 模板结构。","nodeIds":["file:index.html"]},
+    {"order":4,"title":"React 渲染入口与主题初始化","description":"main-renderer.tsx 创建 Material-UI ThemeProvider 并挂载 App 组件，是前端渲染树的根节点。","nodeIds":["file:src/main-renderer.tsx"]},
+    {"order":5,"title":"App 核心组件与业务逻辑","description":"App.tsx 负责全局状态管理、通过 electronAPI 与主进程通信，处理任务的增删改查和倒计时显示。","nodeIds":["file:src/App.tsx","function:src/App.tsx:App"]},
+    {"order":6,"title":"类型定义层","description":"types.ts 定义 Priority 联合类型和 Task 接口，是前后端数据交互的基础契约。","nodeIds":["file:src/types.ts"]},
+    {"order":7,"title":"任务列表展示组件","description":"TaskList.tsx 接收过滤后的任务数组，使用 ToggleButtonGroup 实现视图切换，处理过期状态视觉高亮。","nodeIds":["file:src/TaskList.tsx","function:src/TaskList.tsx:TaskList"]},
+    {"order":8,"title":"任务表单组件","description":"TaskForm.tsx 支持添加新任务和编辑已有任务的双态设计。","nodeIds":["file:src/TaskForm.tsx","function:src/TaskForm.tsx:TaskForm"]},
+    {"order":9,"title":"Electron 主进程与 IPC 通信","description":"electron/main.ts 负责 BrowserWindow、系统托盘、定时提醒和通过 electron-store 实现本地 JSON 持久化。","nodeIds":["file:src/electron/main.ts","function:src/electron/main.ts:createWindow","function:src/electron/main.ts:createTray","function:src/electron/main.ts:createDefaultIcon","function:src/electron/main.ts:showReminder","function:src/electron/main.ts:startReminder"]},
+    {"order":10,"title":"Preload 安全桥接层","description":"preload.ts 在 contextIsolation 安全前提下，通过 contextBridge 暴露 electronAPI 给渲染进程。","nodeIds":["file:src/electron/preload.ts"]}
+  ]
+}
