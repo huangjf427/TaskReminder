@@ -1,7 +1,7 @@
 {
-  "name": "task-reminder",
-  "version": "1.0.0",
-  "description": "任务检查表提醒应用 - 每隔2小时提醒用户更新任务",
+  "name": "my-reminder",
+  "version": "1.1.0",
+  "description": "任务检查表提醒应用 - 提醒用户更新任务",
   "main": "dist-electron/main.js",
   "scripts": {
     "dev": "concurrently \"npm run dev:vite\" \"npm run dev:electron\"",
@@ -30,12 +30,12 @@
     "react-dom": "^18.3.1"
   },
   "devDependencies": {
-    "@types/react": "^18.3.29",
+    "@types/react": "^18.3.30",
     "@types/react-dom": "^18.3.7",
     "@vitejs/plugin-react": "^4.7.0",
     "concurrently": "^8.2.2",
     "cross-env": "^7.0.3",
-    "electron": "^42.2.0",
+    "electron": "^28.3.3",
     "electron-builder": "^26.8.1",
     "typescript": "^5.9.3"
   },

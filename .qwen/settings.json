@@ -20,7 +20,11 @@
       "Bash(taskkill *)",
       "Bash(echo.)",
       "Bash(copy *)",
-      "Bash(rmdir *)"
+      "Bash(rmdir *)",
+      "Bash(start *)",
+      "Bash(tasklist)",
+      "Bash(npm *)",
+      "Bash(cross-env *)"
     ]
   },
   "$version": 4

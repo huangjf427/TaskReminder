@@ -1,3 +1,6 @@
+-p
+.qwen
+.understanding-anything
 dist
 dist-electron
 node_modules

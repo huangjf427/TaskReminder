@@ -19,7 +19,11 @@
       "Bash(type *)",
       "Bash(taskkill *)",
       "Bash(echo.)",
-      "Bash(copy *)"
+      "Bash(copy *)",
+      "Bash(rmdir *)",
+      "Bash(start *)",
+      "Bash(tasklist)",
+      "Bash(npm *)"
     ]
   },
   "$version": 4

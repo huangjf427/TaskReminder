@@ -7,8 +7,12 @@ import {
   IconButton,
   Snackbar,
   Alert,
+  AppBar,
+  Toolbar,
+  Paper,
+  Avatar,
 } from '@mui/material';
-import { Refresh as RefreshIcon, Add as AddIcon } from '@mui/icons-material';
+import { Refresh as RefreshIcon, Add as AddIcon, CheckCircle as CheckCircleIcon } from '@mui/icons-material';
 import TaskList from './TaskList';
 import TaskForm from './TaskForm';
 import { Task } from './types';
@@ -18,8 +22,7 @@ declare global {
     electronAPI: {
       getTasks: () => Promise<Task[]>;
       saveTasks: (tasks: Task[]) => Promise<boolean>;
-      getTimeUntilReminder: () => Promise<number>;
-      onReminderTriggered: (callback: () => void) => void;
+      onReminderTriggered: (callback: (event: any, task: Task) => void) => void;
       removeReminderListener: () => void;
     };
   }
@@ -30,16 +33,16 @@ const App: React.FC = () => {
   const [showForm, setShowForm] = useState(false);
   const [editingTask, setEditingTask] = useState<Task | null>(null);
   const [filter, setFilter] = useState<'all' | 'active' | 'completed' | 'expired'>('all');
-  const [timeUntilReminder, setTimeUntilReminder] = useState(0);
   const [snackbarOpen, setSnackbarOpen] = useState(false);
   const [snackbarMessage, setSnackbarMessage] = useState('');
+  const [snackbarSeverity, setSnackbarSeverity] = useState<'success' | 'info' | 'warning' | 'error'>('success');
 
   const loadTasks = useCallback(async () => {
     try {
       const storedTasks = await window.electronAPI.getTasks();
       setTasks(storedTasks);
     } catch (error) {
-      console.error('Failed to load tasks:', error);
+      console.error('加载任务失败:', error);
     }
   }, []);
 
@@ -48,31 +51,21 @@ const App: React.FC = () => {
       await window.electronAPI.saveTasks(newTasks);
       setTasks(newTasks);
     } catch (error) {
-      console.error('Failed to save tasks:', error);
+      console.error('保存任务失败:', error);
     }
   }, []);
 
   useEffect(() => {
     loadTasks();
 
-    const loadReminderTime = async () => {
-      const interval = await window.electronAPI.getTimeUntilReminder();
-      setTimeUntilReminder(interval);
-    };
-    loadReminderTime();
-
-    window.electronAPI.onReminderTriggered(() => {
-      setSnackbarMessage('Time to check your tasks!');
+    window.electronAPI.onReminderTriggered(( _event, task: Task) => {
+      setSnackbarMessage(`任务提醒：${task.title}`);
+      setSnackbarSeverity('info');
       setSnackbarOpen(true);
     });
 
-    const timer = setInterval(() => {
-      setTimeUntilReminder((prev) => Math.max(0, prev - 1000));
-    }, 1000);
-
     return () => {
       window.electronAPI.removeReminderListener();
-      clearInterval(timer);
     };
   }, [loadTasks]);
 
@@ -89,7 +82,8 @@ const App: React.FC = () => {
   const handleDeleteTask = (taskId: string) => {
     const newTasks = tasks.filter((t) => t.id !== taskId);
     saveTasks(newTasks);
-    setSnackbarMessage('Task deleted');
+    setSnackbarMessage('任务已删除');
+    setSnackbarSeverity('success');
     setSnackbarOpen(true);
   };
 
@@ -110,20 +104,14 @@ const App: React.FC = () => {
     saveTasks(newTasks);
     setShowForm(false);
     setEditingTask(null);
-    setSnackbarMessage(editingTask ? 'Task updated' : 'Task added');
+    setSnackbarMessage(editingTask ? '任务已更新' : '任务已添加');
+    setSnackbarSeverity('success');
     setSnackbarOpen(true);
   };
 
   const handleCancelForm = () => {
     setShowForm(false);
     setEditingTask(null);
-  };
-
-  const formatTime = (ms: number): string => {
-    const hours = Math.floor(ms / (1000 * 60 * 60));
-    const minutes = Math.floor((ms % (1000 * 60 * 60)) / (1000 * 60));
-    const seconds = Math.floor((ms % (1000 * 60)) / 1000);
-    return `${hours.toString().padStart(2, '0')}:${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`;
   };
 
   const filteredTasks = tasks.filter((task) => {
@@ -144,56 +132,92 @@ const App: React.FC = () => {
   });
 
   return (
-    <Container maxWidth="md" sx={{ py: 3 }}>
-      <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 3 }}>
-        <Typography variant="h5" component="h1">
-          Task Checklist
-        </Typography>
-        <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
-          <Typography variant="body2" color="text.secondary">
-            Next reminder: {formatTime(timeUntilReminder)}
+    <Box sx={{ minHeight: '100vh', bgcolor: '#F5F5F5' }}>
+      {/* 顶部工具栏 */}
+      <AppBar position="static" color="primary" elevation={2}>
+        <Toolbar>
+          <Avatar sx={{ bgcolor: 'secondary.main', mr: 2 }}>
+            <CheckCircleIcon />
+          </Avatar>
+          <Typography variant="h6" component="div" sx={{ flexGrow: 1 }}>
+            任务提醒器
           </Typography>
-          <IconButton onClick={loadTasks} color="primary">
-            <RefreshIcon />
-          </IconButton>
-          <Button
-            variant="contained"
-            startIcon={<AddIcon />}
-            onClick={handleAddTask}
+          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+            <IconButton 
+              onClick={loadTasks} 
+              color="inherit"
+              sx={{ 
+                bgcolor: 'rgba(255,255,255,0.1)',
+                '&:hover': { bgcolor: 'rgba(255,255,255,0.2)' }
+              }}
+            >
+              <RefreshIcon />
+            </IconButton>
+            <Button
+              variant="contained"
+              startIcon={<AddIcon />}
+              onClick={handleAddTask}
+              sx={{ 
+                ml: 2,
+                bgcolor: 'secondary.main',
+                '&:hover': { bgcolor: '#E64A19' }
+              }}
+            >
+              添加任务
+            </Button>
+          </Box>
+        </Toolbar>
+      </AppBar>
+
+      {/* 主内容区 */}
+      <Container maxWidth="md" sx={{ py: 3 }}>
+        {showForm && (
+          <Paper 
+            elevation={3} 
+            sx={{ 
+              p: 3, 
+              mb: 3, 
+              borderRadius: 2,
+              animation: 'fadeIn 0.3s ease-in-out'
+            }}
           >
-            Add Task
-          </Button>
-        </Box>
-      </Box>
+            <Typography variant="h6" sx={{ mb: 2, fontWeight: 'bold' }}>
+              {editingTask ? '编辑任务' : '添加新任务'}
+            </Typography>
+            <TaskForm
+              task={editingTask}
+              onSave={handleSaveTask}
+              onCancel={handleCancelForm}
+            />
+          </Paper>
+        )}
 
-      {showForm && (
-        <TaskForm
-          task={editingTask}
-          onSave={handleSaveTask}
-          onCancel={handleCancelForm}
+        <TaskList
+          tasks={filteredTasks}
+          filter={filter}
+          onFilterChange={setFilter}
+          onToggleComplete={handleToggleComplete}
+          onEdit={handleEditTask}
+          onDelete={handleDeleteTask}
         />
-      )}
+      </Container>
 
-      <TaskList
-        tasks={filteredTasks}
-        filter={filter}
-        onFilterChange={setFilter}
-        onToggleComplete={handleToggleComplete}
-        onEdit={handleEditTask}
-        onDelete={handleDeleteTask}
-      />
-
+      {/* 提示框 */}
       <Snackbar
         open={snackbarOpen}
         autoHideDuration={3000}
         onClose={() => setSnackbarOpen(false)}
         anchorOrigin={{ vertical: 'bottom', horizontal: 'center' }}
       >
-        <Alert onClose={() => setSnackbarOpen(false)} severity="success">
+        <Alert 
+          onClose={() => setSnackbarOpen(false)} 
+          severity={snackbarSeverity} 
+          sx={{ width: '100%' }}
+        >
           {snackbarMessage}
         </Alert>
       </Snackbar>
-    </Container>
+    </Box>
   );
 };
 
