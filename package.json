@@ -37,11 +37,13 @@
     "cross-env": "^7.0.3",
     "electron": "^28.3.3",
     "electron-builder": "^26.8.1",
+    "sharp": "^0.34.5",
     "typescript": "^5.9.3"
   },
   "build": {
     "appId": "com.taskreminder.app",
     "productName": "TaskReminder",
+    "icon": "public/icon-512x512.png",
     "directories": {
       "output": "release"
     },

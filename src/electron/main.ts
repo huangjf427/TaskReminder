@@ -35,11 +35,16 @@ let reminderCheckInterval: NodeJS.Timeout | null = null;
 const isDev = process.env.NODE_ENV === 'development';
 
 function createWindow(): void {
+  const iconPath = isDev
+    ? path.join(__dirname, '../../public/icon-512x512.png')
+    : path.join(__dirname, '../../public/icon-512x512.png');
+
   mainWindow = new BrowserWindow({
     width: 900,
     height: 650,
     minWidth: 700,
     minHeight: 450,
+    icon: iconPath,
     webPreferences: {
       nodeIntegration: false,
       contextIsolation: true,
@@ -73,19 +78,21 @@ function createWindow(): void {
 }
 
 function createTray(): void {
-  // 创建一个简单的托盘图标（16x16 的数据URL）
+  // 图标路径
   const iconPath = isDev
-    ? path.join(__dirname, '../public/tray-icon.png')
-    : path.join(__dirname, '../dist/tray-icon.png');
+    ? path.join(__dirname, '../../public/icon-16x16.png')
+    : path.join(__dirname, '../../public/icon-16x16.png');
 
-  // 如果图标不存在，创建一个默认图标
+  // 加载托盘图标
   let trayIcon: NativeImage;
   try {
     trayIcon = nativeImage.createFromPath(iconPath);
     if (trayIcon.isEmpty()) {
+      console.warn('托盘图标为空，使用默认图标');
       trayIcon = createDefaultIcon();
     }
-  } catch {
+  } catch (err) {
+    console.warn('加载托盘图标失败:', err);
     trayIcon = createDefaultIcon();
   }
 
