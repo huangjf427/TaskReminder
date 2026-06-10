@@ -1,16 +1,7 @@
 import { app, BrowserWindow, Tray, Menu, ipcMain, Notification, nativeImage, NativeImage } from 'electron';
 import * as path from 'path';
 import Store from 'electron-store';
-
-interface Task {
-  id: string;
-  title: string;
-  description: string;
-  priority: 'low' | 'medium' | 'high';
-  dueDate: string | null;
-  completed: boolean;
-  createdAt: string;
-}
+import { Task } from '../types';
 
 interface StoreSchema {
   tasks: Task[];
@@ -22,23 +13,19 @@ const store = new Store<StoreSchema>({
   }
 });
 
-// 自定义属性用于跟踪应用退出状态
 let isAppQuitting = false;
-
 let mainWindow: BrowserWindow | null = null;
 let tray: Tray | null = null;
 let reminderInterval: NodeJS.Timeout | null = null;
-let timeUntilReminder = 2 * 60 * 60 * 1000; // 2小时（毫秒）
-const REMINDER_INTERVAL = 2 * 60 * 60 * 1000; // 2小时
 
 const isDev = process.env.NODE_ENV === 'development';
 
 function createWindow(): void {
   mainWindow = new BrowserWindow({
-    width: 800,
-    height: 600,
-    minWidth: 600,
-    minHeight: 400,
+    width: 900,
+    height: 650,
+    minWidth: 700,
+    minHeight: 450,
     webPreferences: {
       nodeIntegration: false,
       contextIsolation: true,
@@ -58,7 +45,6 @@ function createWindow(): void {
     mainWindow?.show();
   });
 
-  // 关闭按钮最小化到托盘，而不是退出应用
   mainWindow.on('close', (event) => {
     if (!isAppQuitting) {
       event.preventDefault();
@@ -72,12 +58,10 @@ function createWindow(): void {
 }
 
 function createTray(): void {
-  // 创建一个简单的托盘图标（16x16 的数据URL）
   const iconPath = isDev
     ? path.join(__dirname, '../public/tray-icon.png')
     : path.join(__dirname, '../dist/tray-icon.png');
 
-  // 如果图标不存在，创建一个默认图标
   let trayIcon: NativeImage;
   try {
     trayIcon = nativeImage.createFromPath(iconPath);
@@ -93,7 +77,7 @@ function createTray(): void {
 
   const contextMenu = Menu.buildFromTemplate([
     {
-      label: 'Show Window',
+      label: '显示窗口',
       click: () => {
         mainWindow?.show();
         mainWindow?.focus();
@@ -101,7 +85,7 @@ function createTray(): void {
     },
     { type: 'separator' },
     {
-      label: 'Exit',
+      label: '退出',
       click: () => {
         isAppQuitting = true;
         app.quit();
@@ -111,7 +95,6 @@ function createTray(): void {
 
   tray.setContextMenu(contextMenu);
 
-  // 点击托盘图标显示/隐藏窗口
   tray.on('click', () => {
     if (mainWindow?.isVisible()) {
       mainWindow.hide();
@@ -123,55 +106,109 @@ function createTray(): void {
 }
 
 function createDefaultIcon(): NativeImage {
-  // 创建一个简单的 16x16 蓝色方块图标
   const size = 16;
   const canvas = Buffer.alloc(size * size * 4);
   for (let i = 0; i < size * size; i++) {
-    canvas[i * 4] = 25;      // R
-    canvas[i * 4 + 1] = 118; // G
-    canvas[i * 4 + 2] = 210; // B
-    canvas[i * 4 + 3] = 255; // A
+    canvas[i * 4] = 25;
+    canvas[i * 4 + 1] = 118;
+    canvas[i * 4 + 2] = 210;
+    canvas[i * 4 + 3] = 255;
   }
   return nativeImage.createFromBuffer(canvas, { width: size, height: size });
 }
 
-function showReminder(): void {
-  // 显示 Windows 系统通知
+function showReminder(task: Task): void {
   if (Notification.isSupported()) {
     const notification = new Notification({
-      title: 'Task Reminder',
-      body: 'Time to check your tasks!',
+      title: '任务提醒',
+      body: `该检查您的任务了！\n${task.title}`,
       silent: false,
     });
     notification.show();
   }
 
-  // 弹出主窗口
   if (mainWindow) {
     mainWindow.show();
     mainWindow.focus();
   }
 
-  // 通知渲染进程
-  mainWindow?.webContents.send('reminder-triggered');
+  mainWindow?.webContents.send('reminder-triggered', task);
+}
 
-  // 重置提醒计时器
-  timeUntilReminder = REMINDER_INTERVAL;
+function shouldTriggerReminder(task: Task, now: Date): boolean {
+  if (task.completed) return false;
+
+  const startDate = new Date(task.reminderStartDate);
+  if (startDate > now) return false;
+
+  if (task.dueDate) {
+    const dueDate = new Date(task.dueDate);
+    if (dueDate < now) return false;
+  }
+
+  const [hours, minutes] = '09:00'.split(':').map(Number);
+  const reminderTime = new Date(now);
+  reminderTime.setHours(hours, minutes, 0, 0);
+
+  const timeDiff = Math.abs(now.getTime() - reminderTime.getTime());
+  const withinWindow = timeDiff < 60000;
+
+  if (!withinWindow) return false;
+
+  return isReminderDay(task, now);
+}
+
+function isReminderDay(task: Task, now: Date): boolean {
+  const startDate = new Date(task.reminderStartDate);
+
+  switch (task.reminderFrequency) {
+    case 'daily':
+      return now >= startDate;
+
+    case 'weekly':
+      const daysBetween = Math.floor((now.getTime() - startDate.getTime()) / (1000 * 60 * 60 * 24));
+      return daysBetween >= 0 && daysBetween % 7 === 0;
+
+    case 'monthly':
+      if (now.getFullYear() < startDate.getFullYear()) return false;
+      
+      const targetDay = startDate.getDate();
+      const currentDay = now.getDate();
+      
+      if (now.getFullYear() === startDate.getFullYear()) {
+        if (now.getMonth() < startDate.getMonth()) return false;
+        if (now.getMonth() === startDate.getMonth()) {
+          return currentDay >= targetDay;
+        }
+      }
+      
+      const monthsElapsed = (now.getFullYear() - startDate.getFullYear()) * 12 + 
+                           (now.getMonth() - startDate.getMonth());
+      
+      if (monthsElapsed === 0) {
+        return currentDay >= targetDay;
+      }
+      
+      return currentDay >= targetDay;
+
+    default:
+      return false;
+  }
 }
 
 function startReminder(): void {
-  // 每秒更新倒计时
   reminderInterval = setInterval(() => {
-    timeUntilReminder = Math.max(0, timeUntilReminder - 1000);
-
-    // 到达提醒时间
-    if (timeUntilReminder <= 0) {
-      showReminder();
+    const now = new Date();
+    const tasks = store.get('tasks', []);
+    
+    for (const task of tasks) {
+      if (shouldTriggerReminder(task, now)) {
+        showReminder(task);
+      }
     }
-  }, 1000);
+  }, 60000);
 }
 
-// IPC 处理程序
 ipcMain.handle('get-tasks', () => {
   return store.get('tasks', []);
 });
@@ -181,10 +218,6 @@ ipcMain.handle('save-tasks', (_event, tasks: Task[]) => {
   return true;
 });
 
-ipcMain.handle('get-time-until-reminder', () => {
-  return timeUntilReminder;
-});
-
 app.whenReady().then(() => {
   createWindow();
   createTray();
@@ -192,9 +225,7 @@ app.whenReady().then(() => {
 });
 
 app.on('window-all-closed', () => {
-  // 在 macOS 上通常不退出应用
   if (process.platform !== 'darwin') {
-    // 不调用 app.quit()，让应用在托盘运行
   }
 });
 
