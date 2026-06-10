@@ -7,12 +7,9 @@ interface Task {
   title: string;
   description: string;
   priority: 'low' | 'medium' | 'high';
-  reminderFrequency: 'daily' | 'weekly' | 'monthly';
-  reminderStartDate: string;
   dueDate: string | null;
   completed: boolean;
   createdAt: string;
-  lastReminderDate?: string; // 记录上次提醒日期，避免重复提醒
 }
 
 interface StoreSchema {
@@ -30,21 +27,18 @@ let isAppQuitting = false;
 
 let mainWindow: BrowserWindow | null = null;
 let tray: Tray | null = null;
-let reminderCheckInterval: NodeJS.Timeout | null = null;
+let reminderInterval: NodeJS.Timeout | null = null;
+let timeUntilReminder = 2 * 60 * 60 * 1000; // 2小时（毫秒）
+const REMINDER_INTERVAL = 2 * 60 * 60 * 1000; // 2小时
 
 const isDev = process.env.NODE_ENV === 'development';
 
 function createWindow(): void {
-  const iconPath = isDev
-    ? path.join(__dirname, '../../public/icon-512x512.png')
-    : path.join(__dirname, '../../public/icon-512x512.png');
-
   mainWindow = new BrowserWindow({
-    width: 900,
-    height: 650,
-    minWidth: 700,
-    minHeight: 450,
-    icon: iconPath,
+    width: 800,
+    height: 600,
+    minWidth: 600,
+    minHeight: 400,
     webPreferences: {
       nodeIntegration: false,
       contextIsolation: true,
@@ -78,30 +72,28 @@ function createWindow(): void {
 }
 
 function createTray(): void {
-  // 图标路径
+  // 创建一个简单的托盘图标（16x16 的数据URL）
   const iconPath = isDev
-    ? path.join(__dirname, '../../public/icon-16x16.png')
-    : path.join(__dirname, '../../public/icon-16x16.png');
+    ? path.join(__dirname, '../public/tray-icon.png')
+    : path.join(__dirname, '../dist/tray-icon.png');
 
-  // 加载托盘图标
+  // 如果图标不存在，创建一个默认图标
   let trayIcon: NativeImage;
   try {
     trayIcon = nativeImage.createFromPath(iconPath);
     if (trayIcon.isEmpty()) {
-      console.warn('托盘图标为空，使用默认图标');
       trayIcon = createDefaultIcon();
     }
-  } catch (err) {
-    console.warn('加载托盘图标失败:', err);
+  } catch {
     trayIcon = createDefaultIcon();
   }
 
   tray = new Tray(trayIcon);
-  tray.setToolTip('任务提醒器');
+  tray.setToolTip('Task Reminder');
 
   const contextMenu = Menu.buildFromTemplate([
     {
-      label: '显示窗口',
+      label: 'Show Window',
       click: () => {
         mainWindow?.show();
         mainWindow?.focus();
@@ -109,7 +101,7 @@ function createTray(): void {
     },
     { type: 'separator' },
     {
-      label: '退出',
+      label: 'Exit',
       click: () => {
         isAppQuitting = true;
         app.quit();
@@ -143,12 +135,12 @@ function createDefaultIcon(): NativeImage {
   return nativeImage.createFromBuffer(canvas, { width: size, height: size });
 }
 
-function showReminder(task: Task): void {
+function showReminder(): void {
   // 显示 Windows 系统通知
   if (Notification.isSupported()) {
     const notification = new Notification({
-      title: '任务提醒',
-      body: `该检查您的任务了！\n${task.title}`,
+      title: 'Task Reminder',
+      body: 'Time to check your tasks!',
       silent: false,
     });
     notification.show();
@@ -161,69 +153,22 @@ function showReminder(task: Task): void {
   }
 
   // 通知渲染进程
-  mainWindow?.webContents.send('reminder-triggered', task);
+  mainWindow?.webContents.send('reminder-triggered');
+
+  // 重置提醒计时器
+  timeUntilReminder = REMINDER_INTERVAL;
 }
 
-function checkReminders(): void {
-  const tasks = store.get('tasks', []);
-  const now = new Date();
-  const today = now.toDateString();
+function startReminder(): void {
+  // 每秒更新倒计时
+  reminderInterval = setInterval(() => {
+    timeUntilReminder = Math.max(0, timeUntilReminder - 1000);
 
-  tasks.forEach((task) => {
-    // 如果任务已完成，不提醒
-    if (task.completed) return;
-
-    // 检查开始日期
-    const startDate = new Date(task.reminderStartDate);
-    if (now < startDate) return;
-
-    // 检查截止日期
-    if (task.dueDate) {
-      const dueDate = new Date(task.dueDate);
-      if (now > dueDate) return;
+    // 到达提醒时间
+    if (timeUntilReminder <= 0) {
+      showReminder();
     }
-
-    // 检查是否需要提醒（基于频率）
-    const lastReminderDate = task.lastReminderDate ? new Date(task.lastReminderDate).toDateString() : null;
-    let shouldRemind = false;
-
-    if (lastReminderDate !== today) {
-      // 今天还没提醒过
-      switch (task.reminderFrequency) {
-        case 'daily':
-          shouldRemind = true;
-          break;
-        case 'weekly':
-          // 检查是否是同一天（每周的同一周）
-          const lastWeek = Math.floor(startDate.getTime() / (7 * 24 * 60 * 60 * 1000));
-          const currentWeek = Math.floor(now.getTime() / (7 * 24 * 60 * 60 * 1000));
-          shouldRemind = lastWeek !== currentWeek;
-          break;
-        case 'monthly':
-          // 检查是否是同一个月
-          const lastMonth = startDate.getMonth() + startDate.getFullYear() * 12;
-          const currentMonth = now.getMonth() + now.getFullYear() * 12;
-          shouldRemind = lastMonth !== currentMonth;
-          break;
-      }
-    }
-
-    if (shouldRemind) {
-      showReminder(task);
-      // 更新上次提醒日期
-      task.lastReminderDate = now.toISOString();
-    }
-  });
-
-  // 保存更新后的任务列表
-  store.set('tasks', tasks);
-}
-
-function startReminderCheck(): void {
-  // 每分钟检查一次是否有任务需要提醒
-  reminderCheckInterval = setInterval(() => {
-    checkReminders();
-  }, 60 * 1000); // 每分钟检查一次
+  }, 1000);
 }
 
 // IPC 处理程序
@@ -236,10 +181,14 @@ ipcMain.handle('save-tasks', (_event, tasks: Task[]) => {
   return true;
 });
 
+ipcMain.handle('get-time-until-reminder', () => {
+  return timeUntilReminder;
+});
+
 app.whenReady().then(() => {
   createWindow();
   createTray();
-  startReminderCheck();
+  startReminder();
 });
 
 app.on('window-all-closed', () => {
@@ -257,7 +206,7 @@ app.on('activate', () => {
 
 app.on('before-quit', () => {
   isAppQuitting = true;
-  if (reminderCheckInterval) {
-    clearInterval(reminderCheckInterval);
+  if (reminderInterval) {
+    clearInterval(reminderInterval);
   }
 });

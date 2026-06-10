@@ -8,7 +8,7 @@
     "dev:vite": "vite",
     "dev:electron": "cross-env NODE_ENV=development electron .",
     "build": "tsc && vite build && npm run build:electron",
-    "build:electron": "cd src/electron && npx tsc --outDir ../../dist-electron --target ES2017 --module CommonJS --moduleResolution node --esModuleInterop --sourceMap --strict --skipLibCheck main.ts preload.ts",
+    "build:electron": "cd src/electron && npx tsc --outDir ../../dist-electron --target ES2022 --module NodeNext --moduleResolution NodeNext --esModuleInterop --sourceMap --strict --skipLibCheck main.ts preload.ts",
     "dist": "npm run build && electron-builder",
     "dist:win": "set ELECTRON_BUILDER_BINARIES_MIRROR=https://registry.npmmirror.com/-/binary/electron-builder-binaries/&& npm run build && electron-builder --win"
   },

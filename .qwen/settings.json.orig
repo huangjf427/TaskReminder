@@ -23,7 +23,15 @@
       "Bash(rmdir *)",
       "Bash(start *)",
       "Bash(tasklist)",
-      "Bash(npm *)"
+      "Bash(npm *)",
+      "Bash(cross-env *)",
+      "Agent(Explore)",
+      "Bash(tsc *)",
+      "Bash(.\\node_modules\\.bin\\tsc *)",
+      "Bash(electron *)",
+      "Bash(.\\node_modules\\.bin\\electron *)",
+      "Bash(move *)",
+      "Bash(.\\node_modules\\.bin\\tsc)"
     ]
   },
   "$version": 4
