@@ -14,13 +14,11 @@ import {
   Typography,
   Divider,
 } from '@mui/material';
-import { 
-  Edit as EditIcon, 
-  Delete as DeleteIcon, 
-  Warning as WarningIcon,
-  AccessTime as AccessTimeIcon,
-  CalendarToday as CalendarTodayIcon
-} from '@mui/icons-material';
+import EditIcon from '@mui/icons-material/Edit';
+import DeleteIcon from '@mui/icons-material/Delete';
+import WarningIcon from '@mui/icons-material/Warning';
+import AccessTimeIcon from '@mui/icons-material/AccessTime';
+import CalendarTodayIcon from '@mui/icons-material/CalendarToday';
 import { Task, Priority, ReminderFrequency } from './types';
 
 interface TaskListProps {

@@ -31,7 +31,9 @@
       "Bash(electron *)",
       "Bash(.\\node_modules\\.bin\\electron *)",
       "Bash(move *)",
-      "Bash(.\\node_modules\\.bin\\tsc)"
+      "Bash(.\\node_modules\\.bin\\tsc)",
+      "Bash(do *)",
+      "Skill(qc-helper)"
     ]
   },
   "$version": 4

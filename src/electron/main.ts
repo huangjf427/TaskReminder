@@ -1,22 +1,18 @@
 import { app, BrowserWindow, Tray, Menu, ipcMain, Notification, nativeImage, NativeImage } from 'electron';
 import * as path from 'path';
-import Store from 'electron-store';
-import { Task } from '../types';
+import { Task, AutoTask } from '../types';
+import { AutoTaskExecutionService } from './scriptExecutor';
+import { MemoryStore } from './memoryStore';
 
-interface StoreSchema {
-  tasks: Task[];
-}
+const store = new MemoryStore();
 
-const store = new Store<StoreSchema>({
-  defaults: {
-    tasks: []
-  }
-});
+const executionService = new AutoTaskExecutionService();
 
 let isAppQuitting = false;
 let mainWindow: BrowserWindow | null = null;
 let tray: Tray | null = null;
 let reminderInterval: NodeJS.Timeout | null = null;
+let autoTaskInterval: NodeJS.Timeout | null = null;
 
 const isDev = process.env.NODE_ENV === 'development';
 
@@ -35,7 +31,7 @@ function createWindow(): void {
   });
 
   if (isDev) {
-    mainWindow.loadURL('http://localhost:5173');
+    mainWindow.loadURL('http://localhost:5174');
     mainWindow.webContents.openDevTools();
   } else {
     mainWindow.loadFile(path.join(__dirname, '../dist/index.html'));
@@ -209,6 +205,135 @@ function startReminder(): void {
   }, 60000);
 }
 
+async function executeAutoTask(autoTask: AutoTask): Promise<void> {
+  console.log(`执行自动任务: ${autoTask.title}`);
+  
+  try {
+    const result = await executionService.executeAutoTask(
+      autoTask.id,
+      autoTask.script,
+      autoTask.scriptType
+    );
+
+    if (result.success) {
+      console.log(`自动任务执行成功: ${autoTask.title}`);
+      
+      // 发送通知
+      if (Notification.isSupported()) {
+        const notification = new Notification({
+          title: '自动任务执行成功',
+          body: `${autoTask.title}\n执行时间: ${result.executionTime}ms`,
+          silent: false,
+        });
+        notification.show();
+      }
+    } else {
+      console.error(`自动任务执行失败: ${autoTask.title}`, result.error);
+      
+      // 发送错误通知
+      if (Notification.isSupported()) {
+        const notification = new Notification({
+          title: '自动任务执行失败',
+          body: `${autoTask.title}\n错误: ${result.error}`,
+          silent: false,
+        });
+        notification.show();
+      }
+    }
+
+    // 更新执行时间
+    const autoTasks = store.get('autoTasks', []);
+    const taskIndex = autoTasks.findIndex(t => t.id === autoTask.id);
+    if (taskIndex !== -1) {
+      autoTasks[taskIndex].lastExecuted = new Date().toISOString();
+      autoTasks[taskIndex].nextExecution = calculateNextExecution(autoTasks[taskIndex]);
+      store.set('autoTasks', autoTasks);
+    }
+
+    // 通知渲染进程
+    mainWindow?.webContents.send('auto-task-executed', {
+      taskId: autoTask.id,
+      result
+    });
+  } catch (error) {
+    console.error(`自动任务执行异常: ${autoTask.title}`, error);
+  }
+}
+
+function calculateNextExecution(autoTask: AutoTask): string | null {
+  if (!autoTask.enabled) return null;
+
+  const now = new Date();
+  const startDate = new Date(autoTask.startDate);
+  const [hours, minutes] = (autoTask.executionTime || '09:00').split(':').map(Number);
+
+  // Build the first possible execution datetime from startDate + executionTime
+  const firstExec = new Date(startDate);
+  firstExec.setHours(hours, minutes, 0, 0);
+
+  if (firstExec > now) {
+    return firstExec.toISOString();
+  }
+
+  if (autoTask.endDate) {
+    const endDate = new Date(autoTask.endDate);
+    endDate.setHours(23, 59, 59, 999);
+    if (endDate < now) return null;
+  }
+
+  // Base date for calculating the next occurrence
+  const lastExecuted = autoTask.lastExecuted ? new Date(autoTask.lastExecuted) : startDate;
+  const nextDate = new Date(lastExecuted);
+  nextDate.setHours(hours, minutes, 0, 0);
+
+  // If the computed time today hasn't passed yet relative to lastExecuted context,
+  // advance by one period
+  if (nextDate <= lastExecuted) {
+    switch (autoTask.executionFrequency) {
+      case 'daily':
+        nextDate.setDate(nextDate.getDate() + 1);
+        break;
+      case 'weekly':
+        nextDate.setDate(nextDate.getDate() + 7);
+        break;
+      case 'monthly':
+        nextDate.setMonth(nextDate.getMonth() + 1);
+        break;
+    }
+  } else {
+    // lastExecuted was before today's execution time, so next is today at executionTime
+    // (already set above)
+  }
+
+  if (autoTask.endDate) {
+    const endDate = new Date(autoTask.endDate);
+    endDate.setHours(23, 59, 59, 999);
+    if (nextDate > endDate) return null;
+  }
+
+  return nextDate.toISOString();
+}
+
+function startAutoTaskExecution(): void {
+  autoTaskInterval = setInterval(async () => {
+    const now = new Date();
+    const autoTasks = store.get('autoTasks', []);
+
+    for (const autoTask of autoTasks) {
+      if (!autoTask.enabled) continue;
+
+      const nextExecStr = autoTask.nextExecution || calculateNextExecution(autoTask);
+      if (!nextExecStr) continue;
+
+      const nextExec = new Date(nextExecStr);
+      if (nextExec <= now) {
+        await executeAutoTask(autoTask);
+      }
+    }
+  }, 60000);
+}
+
+// IPC 处理程序
 ipcMain.handle('get-tasks', () => {
   return store.get('tasks', []);
 });
@@ -218,10 +343,34 @@ ipcMain.handle('save-tasks', (_event, tasks: Task[]) => {
   return true;
 });
 
+ipcMain.handle('get-auto-tasks', () => {
+  return store.get('autoTasks', []);
+});
+
+ipcMain.handle('save-auto-tasks', (_event, autoTasks: AutoTask[]) => {
+  // Ensure nextExecution is computed for tasks that don't have one
+  const updated = autoTasks.map(task => ({
+    ...task,
+    nextExecution: task.nextExecution || calculateNextExecution(task)
+  }));
+  store.set('autoTasks', updated);
+  return true;
+});
+
+ipcMain.handle('execute-auto-task', async (_event, autoTask: AutoTask) => {
+  await executeAutoTask(autoTask);
+  return true;
+});
+
+ipcMain.handle('get-auto-task-execution-history', (_event, taskId: string) => {
+  return executionService.getExecutionHistory(taskId);
+});
+
 app.whenReady().then(() => {
   createWindow();
   createTray();
   startReminder();
+  startAutoTaskExecution();
 });
 
 app.on('window-all-closed', () => {
@@ -239,5 +388,8 @@ app.on('before-quit', () => {
   isAppQuitting = true;
   if (reminderInterval) {
     clearInterval(reminderInterval);
+  }
+  if (autoTaskInterval) {
+    clearInterval(autoTaskInterval);
   }
 });

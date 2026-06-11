@@ -11,28 +11,66 @@ import {
   Toolbar,
   Paper,
   Avatar,
+  Tabs,
+  Tab,
 } from '@mui/material';
-import { Refresh as RefreshIcon, Add as AddIcon, CheckCircle as CheckCircleIcon } from '@mui/icons-material';
+import RefreshIcon from '@mui/icons-material/Refresh';
+import AddIcon from '@mui/icons-material/Add';
+import CheckCircleIcon from '@mui/icons-material/CheckCircle';
+import AutoAwesomeIcon from '@mui/icons-material/AutoAwesome';
 import TaskList from './TaskList';
 import TaskForm from './TaskForm';
-import { Task } from './types';
+import AutoTaskList from './AutoTaskList';
+import AutoTaskForm from './AutoTaskForm';
+import { Task, AutoTask } from './types';
 
 declare global {
   interface Window {
     electronAPI: {
       getTasks: () => Promise<Task[]>;
       saveTasks: (tasks: Task[]) => Promise<boolean>;
+      getAutoTasks: () => Promise<AutoTask[]>;
+      saveAutoTasks: (autoTasks: AutoTask[]) => Promise<boolean>;
+      executeAutoTask: (autoTask: AutoTask) => Promise<boolean>;
+      getAutoTaskExecutionHistory: (taskId: string) => Promise<any[]>;
       onReminderTriggered: (callback: (event: any, task: Task) => void) => void;
+      onAutoTaskExecuted: (callback: (event: any, data: { taskId: string; result: any }) => void) => void;
       removeReminderListener: () => void;
+      removeAutoTaskListener: () => void;
     };
   }
 }
 
+interface TabPanelProps {
+  children?: React.ReactNode;
+  index: number;
+  value: number;
+}
+
+function TabPanel(props: TabPanelProps) {
+  const { children, value, index, ...other } = props;
+  return (
+    <div
+      role="tabpanel"
+      hidden={value !== index}
+      id={`tabpanel-${index}`}
+      aria-labelledby={`tab-${index}`}
+      {...other}
+    >
+      {value === index && <Box sx={{ py: 2 }}>{children}</Box>}
+    </div>
+  );
+}
+
 const App: React.FC = () => {
   const [tasks, setTasks] = useState<Task[]>([]);
+  const [autoTasks, setAutoTasks] = useState<AutoTask[]>([]);
   const [showForm, setShowForm] = useState(false);
+  const [showAutoTaskForm, setShowAutoTaskForm] = useState(false);
   const [editingTask, setEditingTask] = useState<Task | null>(null);
+  const [editingAutoTask, setEditingAutoTask] = useState<AutoTask | null>(null);
   const [filter, setFilter] = useState<'all' | 'active' | 'completed' | 'expired'>('all');
+  const [tabValue, setTabValue] = useState(0);
   const [snackbarOpen, setSnackbarOpen] = useState(false);
   const [snackbarMessage, setSnackbarMessage] = useState('');
   const [snackbarSeverity, setSnackbarSeverity] = useState<'success' | 'info' | 'warning' | 'error'>('success');
@@ -46,6 +84,15 @@ const App: React.FC = () => {
     }
   }, []);
 
+  const loadAutoTasks = useCallback(async () => {
+    try {
+      const storedAutoTasks = await window.electronAPI.getAutoTasks();
+      setAutoTasks(storedAutoTasks);
+    } catch (error) {
+      console.error('加载自动任务失败:', error);
+    }
+  }, []);
+
   const saveTasks = useCallback(async (newTasks: Task[]) => {
     try {
       await window.electronAPI.saveTasks(newTasks);
@@ -55,28 +102,61 @@ const App: React.FC = () => {
     }
   }, []);
 
+  const saveAutoTasks = useCallback(async (newAutoTasks: AutoTask[]) => {
+    try {
+      await window.electronAPI.saveAutoTasks(newAutoTasks);
+      setAutoTasks(newAutoTasks);
+    } catch (error) {
+      console.error('保存自动任务失败:', error);
+    }
+  }, []);
+
   useEffect(() => {
     loadTasks();
+    loadAutoTasks();
 
-    window.electronAPI.onReminderTriggered(( _event, task: Task) => {
+    window.electronAPI.onReminderTriggered((_event, task: Task) => {
       setSnackbarMessage(`任务提醒：${task.title}`);
       setSnackbarSeverity('info');
       setSnackbarOpen(true);
     });
 
+    window.electronAPI.onAutoTaskExecuted((_event, data) => {
+      const autoTask = autoTasks.find(t => t.id === data.taskId);
+      if (autoTask) {
+        setSnackbarMessage(
+          `自动任务${data.result.success ? '执行成功' : '执行失败'}：${autoTask.title}`
+        );
+        setSnackbarSeverity(data.result.success ? 'success' : 'error');
+        setSnackbarOpen(true);
+        loadAutoTasks();
+      }
+    });
+
     return () => {
       window.electronAPI.removeReminderListener();
+      window.electronAPI.removeAutoTaskListener();
     };
-  }, [loadTasks]);
+  }, [loadTasks, loadAutoTasks, autoTasks]);
 
   const handleAddTask = () => {
     setEditingTask(null);
     setShowForm(true);
   };
 
+  const handleAddAutoTask = () => {
+    setEditingAutoTask(null);
+    setShowAutoTaskForm(true);
+  };
+
   const handleEditTask = (task: Task) => {
     setEditingTask(task);
     setShowForm(true);
+  };
+
+  const handleEditAutoTask = (autoTask: AutoTask) => {
+    setEditingAutoTask(autoTask);
+    setShowAutoTaskForm(true);
   };
 
   const handleDeleteTask = (taskId: string) => {
@@ -87,11 +167,29 @@ const App: React.FC = () => {
     setSnackbarOpen(true);
   };
 
+  const handleDeleteAutoTask = (taskId: string) => {
+    const newAutoTasks = autoTasks.filter((t) => t.id !== taskId);
+    saveAutoTasks(newAutoTasks);
+    setSnackbarMessage('自动任务已删除');
+    setSnackbarSeverity('success');
+    setSnackbarOpen(true);
+  };
+
   const handleToggleComplete = (taskId: string) => {
     const newTasks = tasks.map((t) =>
       t.id === taskId ? { ...t, completed: !t.completed } : t
     );
     saveTasks(newTasks);
+  };
+
+  const handleToggleAutoTaskEnabled = (taskId: string) => {
+    const newAutoTasks = autoTasks.map((t) =>
+      t.id === taskId ? { ...t, enabled: !t.enabled } : t
+    );
+    saveAutoTasks(newAutoTasks);
+    setSnackbarMessage('自动任务状态已更新');
+    setSnackbarSeverity('success');
+    setSnackbarOpen(true);
   };
 
   const handleSaveTask = (task: Task) => {
@@ -109,9 +207,69 @@ const App: React.FC = () => {
     setSnackbarOpen(true);
   };
 
+  const handleSaveAutoTask = (autoTask: AutoTask) => {
+    let newAutoTasks: AutoTask[];
+    if (editingAutoTask) {
+      newAutoTasks = autoTasks.map((t) => (t.id === autoTask.id ? autoTask : t));
+    } else {
+      newAutoTasks = [...autoTasks, autoTask];
+    }
+    saveAutoTasks(newAutoTasks);
+    setShowAutoTaskForm(false);
+    setEditingAutoTask(null);
+    setSnackbarMessage(editingAutoTask ? '自动任务已更新' : '自动任务已添加');
+    setSnackbarSeverity('success');
+    setSnackbarOpen(true);
+  };
+
   const handleCancelForm = () => {
     setShowForm(false);
     setEditingTask(null);
+  };
+
+  const handleCancelAutoTaskForm = () => {
+    setShowAutoTaskForm(false);
+    setEditingAutoTask(null);
+  };
+
+  const handleExecuteAutoTask = async (autoTask: AutoTask) => {
+    try {
+      await window.electronAPI.executeAutoTask(autoTask);
+      setSnackbarMessage('自动任务已开始执行');
+      setSnackbarSeverity('info');
+      setSnackbarOpen(true);
+      loadAutoTasks();
+    } catch (error) {
+      setSnackbarMessage('自动任务执行失败');
+      setSnackbarSeverity('error');
+      setSnackbarOpen(true);
+    }
+  };
+
+  const handleTestScript = async (script: string, scriptType: 'powershell' | 'batch' | 'node') => {
+    try {
+      const testAutoTask: AutoTask = {
+        id: 'test',
+        title: '测试脚本',
+        description: '',
+        priority: 'medium',
+        executionFrequency: 'daily',
+        executionTime: '09:00',
+        startDate: new Date().toISOString(),
+        endDate: null,
+        script,
+        scriptType,
+        enabled: true,
+        lastExecuted: null,
+        nextExecution: null,
+        createdAt: new Date().toISOString()
+      };
+      
+      await window.electronAPI.executeAutoTask(testAutoTask);
+      return { success: true };
+    } catch (error) {
+      return { success: false, error: String(error) };
+    }
   };
 
   const filteredTasks = tasks.filter((task) => {
@@ -144,7 +302,7 @@ const App: React.FC = () => {
           </Typography>
           <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
             <IconButton 
-              onClick={loadTasks} 
+              onClick={() => { loadTasks(); loadAutoTasks(); }} 
               color="inherit"
               sx={{ 
                 bgcolor: 'rgba(255,255,255,0.1)',
@@ -156,50 +314,98 @@ const App: React.FC = () => {
             <Button
               variant="contained"
               startIcon={<AddIcon />}
-              onClick={handleAddTask}
+              onClick={tabValue === 0 ? handleAddTask : handleAddAutoTask}
               sx={{ 
                 ml: 2,
                 bgcolor: 'secondary.main',
                 '&:hover': { bgcolor: '#E64A19' }
               }}
             >
-              添加任务
+              {tabValue === 0 ? '添加任务' : '添加自动任务'}
             </Button>
           </Box>
         </Toolbar>
       </AppBar>
 
-      {/* 主内容区 */}
-      <Container maxWidth="md" sx={{ py: 3 }}>
-        {showForm && (
-          <Paper 
-            elevation={3} 
-            sx={{ 
-              p: 3, 
-              mb: 3, 
-              borderRadius: 2,
-              animation: 'fadeIn 0.3s ease-in-out'
-            }}
-          >
-            <Typography variant="h6" sx={{ mb: 2, fontWeight: 'bold' }}>
-              {editingTask ? '编辑任务' : '添加新任务'}
-            </Typography>
-            <TaskForm
-              task={editingTask}
-              onSave={handleSaveTask}
-              onCancel={handleCancelForm}
-            />
-          </Paper>
-        )}
+      {/* 标签页 */}
+      <Paper elevation={1} sx={{ mt: 2 }}>
+        <Tabs
+          value={tabValue}
+          onChange={(_event, newValue) => setTabValue(newValue)}
+          indicatorColor="primary"
+          textColor="primary"
+          centered
+        >
+          <Tab icon={<CheckCircleIcon />} label="手动任务" />
+          <Tab icon={<AutoAwesomeIcon />} label="自动任务" />
+        </Tabs>
+      </Paper>
 
-        <TaskList
-          tasks={filteredTasks}
-          filter={filter}
-          onFilterChange={setFilter}
-          onToggleComplete={handleToggleComplete}
-          onEdit={handleEditTask}
-          onDelete={handleDeleteTask}
-        />
+      {/* 主内容区 */}
+      <Container maxWidth="md">
+        <TabPanel value={tabValue} index={0}>
+          {showForm && (
+            <Paper 
+              elevation={3} 
+              sx={{ 
+                p: 3, 
+                mb: 3, 
+                borderRadius: 2,
+                animation: 'fadeIn 0.3s ease-in-out'
+              }}
+            >
+              <Typography variant="h6" sx={{ mb: 2, fontWeight: 'bold' }}>
+                {editingTask ? '编辑任务' : '添加新任务'}
+              </Typography>
+              <TaskForm
+                task={editingTask}
+                onSave={handleSaveTask}
+                onCancel={handleCancelForm}
+              />
+            </Paper>
+          )}
+
+          <TaskList
+            tasks={filteredTasks}
+            filter={filter}
+            onFilterChange={setFilter}
+            onToggleComplete={handleToggleComplete}
+            onEdit={handleEditTask}
+            onDelete={handleDeleteTask}
+          />
+        </TabPanel>
+
+        <TabPanel value={tabValue} index={1}>
+          {showAutoTaskForm && (
+            <Paper 
+              elevation={3} 
+              sx={{ 
+                p: 3, 
+                mb: 3, 
+                borderRadius: 2,
+                animation: 'fadeIn 0.3s ease-in-out'
+              }}
+            >
+              <Typography variant="h6" sx={{ mb: 2, fontWeight: 'bold' }}>
+                {editingAutoTask ? '编辑自动任务' : '添加新自动任务'}
+              </Typography>
+              <AutoTaskForm
+                autoTask={editingAutoTask}
+                onSave={handleSaveAutoTask}
+                onCancel={handleCancelAutoTaskForm}
+                onTest={handleTestScript}
+              />
+            </Paper>
+          )}
+
+          <AutoTaskList
+            autoTasks={autoTasks}
+            onEdit={handleEditAutoTask}
+            onDelete={handleDeleteAutoTask}
+            onToggleEnabled={handleToggleAutoTaskEnabled}
+            onExecute={handleExecuteAutoTask}
+          />
+        </TabPanel>
       </Container>
 
       {/* 提示框 */}

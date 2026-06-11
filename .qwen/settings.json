@@ -32,7 +32,9 @@
       "Bash(.\\node_modules\\.bin\\electron *)",
       "Bash(move *)",
       "Bash(.\\node_modules\\.bin\\tsc)",
-      "Bash(do *)"
+      "Bash(do *)",
+      "Skill(qc-helper)",
+      "Bash(netstat *)"
     ]
   },
   "$version": 4
