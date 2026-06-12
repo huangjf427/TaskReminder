@@ -3,6 +3,7 @@ import * as path from 'path';
 import { Task, AutoTask } from '../types';
 import { AutoTaskExecutionService } from './scriptExecutor';
 import { MemoryStore } from './memoryStore';
+import { addLog } from '../model/logModel';
 
 const store = new MemoryStore();
 
@@ -15,6 +16,16 @@ let reminderInterval: NodeJS.Timeout | null = null;
 let autoTaskInterval: NodeJS.Timeout | null = null;
 
 const isDev = process.env.NODE_ENV === 'development';
+
+app.disableHardwareAcceleration();
+
+app.commandLine.appendSwitch('disable-gpu');
+app.commandLine.appendSwitch('disable-gpu-compositing');
+
+if (isDev) {
+  app.commandLine.appendSwitch('no-sandbox');
+  app.commandLine.appendSwitch('disable-setuid-sandbox');
+}
 
 function createWindow(): void {
   mainWindow = new BrowserWindow({
@@ -208,6 +219,8 @@ function startReminder(): void {
 async function executeAutoTask(autoTask: AutoTask): Promise<void> {
   console.log(`执行自动任务: ${autoTask.title}`);
   
+  addLog('auto_task_start', `自动任务开始执行: ${autoTask.title}`, autoTask.id, autoTask.title);
+  
   try {
     const result = await executionService.executeAutoTask(
       autoTask.id,
@@ -217,6 +230,12 @@ async function executeAutoTask(autoTask: AutoTask): Promise<void> {
 
     if (result.success) {
       console.log(`自动任务执行成功: ${autoTask.title}`);
+      addLog('auto_task_end', `自动任务执行成功: ${autoTask.title}`, autoTask.id, autoTask.title);
+      
+      if (result.output && result.output.trim()) {
+        const output = result.output.substring(0, 500);
+        addLog('auto_task_output', `自动任务输出: ${output}${result.output.length > 500 ? '...' : ''}`, autoTask.id, autoTask.title);
+      }
       
       // 发送通知
       if (Notification.isSupported()) {
@@ -229,6 +248,7 @@ async function executeAutoTask(autoTask: AutoTask): Promise<void> {
       }
     } else {
       console.error(`自动任务执行失败: ${autoTask.title}`, result.error);
+      addLog('auto_task_end', `自动任务执行失败: ${autoTask.title}, 错误: ${result.error}`, autoTask.id, autoTask.title);
       
       // 发送错误通知
       if (Notification.isSupported()) {
@@ -257,6 +277,7 @@ async function executeAutoTask(autoTask: AutoTask): Promise<void> {
     });
   } catch (error) {
     console.error(`自动任务执行异常: ${autoTask.title}`, error);
+    addLog('auto_task_end', `自动任务执行异常: ${autoTask.title}, 错误: ${String(error)}`, autoTask.id, autoTask.title);
   }
 }
 

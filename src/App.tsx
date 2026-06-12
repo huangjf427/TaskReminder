@@ -22,7 +22,13 @@ import TaskList from './TaskList';
 import TaskForm from './TaskForm';
 import AutoTaskList from './AutoTaskList';
 import AutoTaskForm from './AutoTaskForm';
+import LogViewer from './LogViewer';
 import { Task, AutoTask } from './types';
+import { 
+  addLog, 
+  getLogs 
+} from './model/logModel';
+import FileTextIcon from '@mui/icons-material/Description';
 
 declare global {
   interface Window {
@@ -71,6 +77,7 @@ const App: React.FC = () => {
   const [editingAutoTask, setEditingAutoTask] = useState<AutoTask | null>(null);
   const [filter, setFilter] = useState<'all' | 'active' | 'completed' | 'expired'>('all');
   const [tabValue, setTabValue] = useState(0);
+  const [logs, setLogs] = useState(getLogs());
   const [snackbarOpen, setSnackbarOpen] = useState(false);
   const [snackbarMessage, setSnackbarMessage] = useState('');
   const [snackbarSeverity, setSnackbarSeverity] = useState<'success' | 'info' | 'warning' | 'error'>('success');
@@ -116,20 +123,35 @@ const App: React.FC = () => {
     loadAutoTasks();
 
     window.electronAPI.onReminderTriggered((_event, task: Task) => {
+      addLog('task_remind', `任务提醒: ${task.title}`, task.id, task.title);
       setSnackbarMessage(`任务提醒：${task.title}`);
       setSnackbarSeverity('info');
       setSnackbarOpen(true);
+      setLogs(getLogs());
     });
 
     window.electronAPI.onAutoTaskExecuted((_event, data) => {
       const autoTask = autoTasks.find(t => t.id === data.taskId);
       if (autoTask) {
+        addLog('auto_task_end', 
+          `自动任务执行${data.result.success ? '成功' : '失败'}: ${autoTask.title}`, 
+          autoTask.id, 
+          autoTask.title
+        );
+        if (data.result.output) {
+          addLog('auto_task_output', 
+            `自动任务输出: ${data.result.output.substring(0, 200)}${data.result.output.length > 200 ? '...' : ''}`, 
+            autoTask.id, 
+            autoTask.title
+          );
+        }
         setSnackbarMessage(
           `自动任务${data.result.success ? '执行成功' : '执行失败'}：${autoTask.title}`
         );
         setSnackbarSeverity(data.result.success ? 'success' : 'error');
         setSnackbarOpen(true);
         loadAutoTasks();
+        setLogs(getLogs());
       }
     });
 
@@ -160,43 +182,71 @@ const App: React.FC = () => {
   };
 
   const handleDeleteTask = (taskId: string) => {
+    const task = tasks.find(t => t.id === taskId);
+    if (task) {
+      addLog('task_delete', `删除任务: ${task.title}`, task.id, task.title);
+    }
     const newTasks = tasks.filter((t) => t.id !== taskId);
     saveTasks(newTasks);
     setSnackbarMessage('任务已删除');
     setSnackbarSeverity('success');
     setSnackbarOpen(true);
+    setLogs(getLogs());
   };
 
   const handleDeleteAutoTask = (taskId: string) => {
+    const task = autoTasks.find(t => t.id === taskId);
+    if (task) {
+      addLog('task_delete', `删除自动任务: ${task.title}`, task.id, task.title);
+    }
     const newAutoTasks = autoTasks.filter((t) => t.id !== taskId);
     saveAutoTasks(newAutoTasks);
     setSnackbarMessage('自动任务已删除');
     setSnackbarSeverity('success');
     setSnackbarOpen(true);
+    setLogs(getLogs());
   };
 
   const handleToggleComplete = (taskId: string) => {
-    const newTasks = tasks.map((t) =>
-      t.id === taskId ? { ...t, completed: !t.completed } : t
-    );
+    const task = tasks.find(t => t.id === taskId);
+    const newTasks = tasks.map((t) => {
+      if (t.id === taskId) {
+        const newCompleted = !t.completed;
+        if (newCompleted) {
+          addLog('task_complete', `完成任务: ${t.title}`, t.id, t.title);
+        }
+        return { ...t, completed: newCompleted };
+      }
+      return t;
+    });
     saveTasks(newTasks);
+    setLogs(getLogs());
   };
 
   const handleToggleAutoTaskEnabled = (taskId: string) => {
-    const newAutoTasks = autoTasks.map((t) =>
-      t.id === taskId ? { ...t, enabled: !t.enabled } : t
-    );
+    const task = autoTasks.find(t => t.id === taskId);
+    const newAutoTasks = autoTasks.map((t) => {
+      if (t.id === taskId) {
+        const newEnabled = !t.enabled;
+        addLog('task_edit', `自动任务${newEnabled ? '启用' : '禁用'}: ${t.title}`, t.id, t.title);
+        return { ...t, enabled: newEnabled };
+      }
+      return t;
+    });
     saveAutoTasks(newAutoTasks);
     setSnackbarMessage('自动任务状态已更新');
     setSnackbarSeverity('success');
     setSnackbarOpen(true);
+    setLogs(getLogs());
   };
 
   const handleSaveTask = (task: Task) => {
     let newTasks: Task[];
     if (editingTask) {
+      addLog('task_edit', `编辑任务: ${task.title}`, task.id, task.title);
       newTasks = tasks.map((t) => (t.id === task.id ? task : t));
     } else {
+      addLog('task_create', `创建任务: ${task.title}`, task.id, task.title);
       newTasks = [...tasks, task];
     }
     saveTasks(newTasks);
@@ -205,13 +255,16 @@ const App: React.FC = () => {
     setSnackbarMessage(editingTask ? '任务已更新' : '任务已添加');
     setSnackbarSeverity('success');
     setSnackbarOpen(true);
+    setLogs(getLogs());
   };
 
   const handleSaveAutoTask = (autoTask: AutoTask) => {
     let newAutoTasks: AutoTask[];
     if (editingAutoTask) {
+      addLog('task_edit', `编辑自动任务: ${autoTask.title}`, autoTask.id, autoTask.title);
       newAutoTasks = autoTasks.map((t) => (t.id === autoTask.id ? autoTask : t));
     } else {
+      addLog('task_create', `创建自动任务: ${autoTask.title}`, autoTask.id, autoTask.title);
       newAutoTasks = [...autoTasks, autoTask];
     }
     saveAutoTasks(newAutoTasks);
@@ -220,6 +273,7 @@ const App: React.FC = () => {
     setSnackbarMessage(editingAutoTask ? '自动任务已更新' : '自动任务已添加');
     setSnackbarSeverity('success');
     setSnackbarOpen(true);
+    setLogs(getLogs());
   };
 
   const handleCancelForm = () => {
@@ -338,6 +392,7 @@ const App: React.FC = () => {
         >
           <Tab icon={<CheckCircleIcon />} label="手动任务" />
           <Tab icon={<AutoAwesomeIcon />} label="自动任务" />
+          <Tab icon={<FileTextIcon />} label="操作日志" />
         </Tabs>
       </Paper>
 
@@ -405,6 +460,10 @@ const App: React.FC = () => {
             onToggleEnabled={handleToggleAutoTaskEnabled}
             onExecute={handleExecuteAutoTask}
           />
+        </TabPanel>
+
+        <TabPanel value={tabValue} index={2}>
+          <LogViewer />
         </TabPanel>
       </Container>
 

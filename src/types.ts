@@ -1,6 +1,7 @@
 export type Priority = 'low' | 'medium' | 'high';
 export type ReminderFrequency = 'daily' | 'weekly' | 'monthly';
 export type TaskType = 'manual' | 'auto';
+export type LogType = 'task_create' | 'task_edit' | 'task_delete' | 'task_complete' | 'task_remind' | 'auto_task_start' | 'auto_task_end' | 'auto_task_output' | 'log_view' | 'log_truncate';
 
 export interface Task {
   id: string;
@@ -30,4 +31,14 @@ export interface AutoTask {
   lastExecuted: string | null; // 最后执行时间
   nextExecution: string | null; // 下次执行时间
   createdAt: string;
+}
+
+export interface LogEntry {
+  id: string;
+  type: LogType;
+  message: string;
+  taskId?: string;
+  taskTitle?: string;
+  timestamp: string;
+  isSystemLog: boolean; // 系统日志（日志查看/截断操作）不可删除
 }
