@@ -18,7 +18,6 @@ import RefreshCwIcon from '@mui/icons-material/Refresh';
 import Trash2Icon from '@mui/icons-material/Delete';
 import { LogEntry, LogType } from './types';
 import { 
-  getLogs, 
   truncateLogs, 
   getLogCount, 
   getSystemLogCount,
@@ -27,8 +26,12 @@ import {
   addLog
 } from './model/logModel';
 
-export default function LogViewer() {
-  const [logs, setLogs] = useState<LogEntry[]>([]);
+interface LogViewerProps {
+  logs: LogEntry[];
+  onRefresh: () => void;
+}
+
+export default function LogViewer({ logs, onRefresh }: LogViewerProps) {
   const [loading, setLoading] = useState(true);
   const [filterType, setFilterType] = useState<LogType | 'all'>('all');
   const [searchText, setSearchText] = useState('');
@@ -37,23 +40,22 @@ export default function LogViewer() {
   const [logCount, setLogCount] = useState(0);
   const [systemLogCount, setSystemLogCount] = useState(0);
 
-  const loadLogs = () => {
+  const refreshView = () => {
     setLoading(true);
-    const allLogs = getLogs();
-    setLogs(allLogs);
     setLogCount(getLogCount());
     setSystemLogCount(getSystemLogCount());
-    addLog('log_view', '查看日志列表', undefined, undefined, true);
+    onRefresh();
     setLoading(false);
   };
 
   useEffect(() => {
-    loadLogs();
+    addLog('log_view', '查看日志列表', undefined, undefined, true);
+    refreshView();
   }, []);
 
   const handleTruncate = () => {
     truncateLogs(truncateCount);
-    loadLogs();
+    refreshView();
     setShowTruncateDialog(false);
   };
 
@@ -95,7 +97,7 @@ export default function LogViewer() {
           </Typography>
         </Box>
         <Box sx={{ display: 'flex', gap: 2 }}>
-          <IconButton onClick={loadLogs} color="primary" title="刷新日志">
+          <IconButton onClick={refreshView} color="primary" title="刷新日志">
             <RefreshCwIcon />
           </IconButton>
           <Button

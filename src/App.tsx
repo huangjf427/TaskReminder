@@ -78,6 +78,11 @@ const App: React.FC = () => {
   const [filter, setFilter] = useState<'all' | 'active' | 'completed' | 'expired'>('all');
   const [tabValue, setTabValue] = useState(0);
   const [logs, setLogs] = useState(getLogs());
+
+  const refreshLogs = useCallback(() => {
+    setLogs(getLogs());
+  }, []);
+
   const [snackbarOpen, setSnackbarOpen] = useState(false);
   const [snackbarMessage, setSnackbarMessage] = useState('');
   const [snackbarSeverity, setSnackbarSeverity] = useState<'success' | 'info' | 'warning' | 'error'>('success');
@@ -127,7 +132,7 @@ const App: React.FC = () => {
       setSnackbarMessage(`任务提醒：${task.title}`);
       setSnackbarSeverity('info');
       setSnackbarOpen(true);
-      setLogs(getLogs());
+      refreshLogs();
     });
 
     window.electronAPI.onAutoTaskExecuted((_event, data) => {
@@ -151,7 +156,7 @@ const App: React.FC = () => {
         setSnackbarSeverity(data.result.success ? 'success' : 'error');
         setSnackbarOpen(true);
         loadAutoTasks();
-        setLogs(getLogs());
+        refreshLogs();
       }
     });
 
@@ -191,7 +196,7 @@ const App: React.FC = () => {
     setSnackbarMessage('任务已删除');
     setSnackbarSeverity('success');
     setSnackbarOpen(true);
-    setLogs(getLogs());
+    refreshLogs();
   };
 
   const handleDeleteAutoTask = (taskId: string) => {
@@ -204,11 +209,10 @@ const App: React.FC = () => {
     setSnackbarMessage('自动任务已删除');
     setSnackbarSeverity('success');
     setSnackbarOpen(true);
-    setLogs(getLogs());
+    refreshLogs();
   };
 
   const handleToggleComplete = (taskId: string) => {
-    const task = tasks.find(t => t.id === taskId);
     const newTasks = tasks.map((t) => {
       if (t.id === taskId) {
         const newCompleted = !t.completed;
@@ -220,11 +224,10 @@ const App: React.FC = () => {
       return t;
     });
     saveTasks(newTasks);
-    setLogs(getLogs());
+    refreshLogs();
   };
 
   const handleToggleAutoTaskEnabled = (taskId: string) => {
-    const task = autoTasks.find(t => t.id === taskId);
     const newAutoTasks = autoTasks.map((t) => {
       if (t.id === taskId) {
         const newEnabled = !t.enabled;
@@ -237,7 +240,7 @@ const App: React.FC = () => {
     setSnackbarMessage('自动任务状态已更新');
     setSnackbarSeverity('success');
     setSnackbarOpen(true);
-    setLogs(getLogs());
+    refreshLogs();
   };
 
   const handleSaveTask = (task: Task) => {
@@ -255,7 +258,7 @@ const App: React.FC = () => {
     setSnackbarMessage(editingTask ? '任务已更新' : '任务已添加');
     setSnackbarSeverity('success');
     setSnackbarOpen(true);
-    setLogs(getLogs());
+    refreshLogs();
   };
 
   const handleSaveAutoTask = (autoTask: AutoTask) => {
@@ -273,7 +276,7 @@ const App: React.FC = () => {
     setSnackbarMessage(editingAutoTask ? '自动任务已更新' : '自动任务已添加');
     setSnackbarSeverity('success');
     setSnackbarOpen(true);
-    setLogs(getLogs());
+    refreshLogs();
   };
 
   const handleCancelForm = () => {
@@ -463,7 +466,7 @@ const App: React.FC = () => {
         </TabPanel>
 
         <TabPanel value={tabValue} index={2}>
-          <LogViewer />
+          <LogViewer logs={logs} onRefresh={refreshLogs} />
         </TabPanel>
       </Container>
 
