@@ -4,7 +4,9 @@ import {
   Typography,
   Box,
   Button,
-  IconButton,
+  ButtonGroup,
+  Menu,
+  MenuItem,
   Snackbar,
   Alert,
   AppBar,
@@ -22,6 +24,7 @@ import {
 import RefreshIcon from '@mui/icons-material/Refresh';
 import AddIcon from '@mui/icons-material/Add';
 import DeleteIcon from '@mui/icons-material/Delete';
+import ArrowDropDownIcon from '@mui/icons-material/ArrowDropDown';
 import CheckCircleIcon from '@mui/icons-material/CheckCircle';
 import AutoAwesomeIcon from '@mui/icons-material/AutoAwesome';
 import TaskList from './TaskList';
@@ -91,6 +94,7 @@ const App: React.FC = () => {
   const [truncateCount, setTruncateCount] = useState(1000);
   const [logCount, setLogCount] = useState(getLogCount());
   const [systemLogCount, setSystemLogCount] = useState(getSystemLogCount());
+  const [actionMenuAnchor, setActionMenuAnchor] = useState<null | HTMLElement>(null);
 
   const refreshLogs = useCallback(() => {
     setLogs(getLogs());
@@ -379,40 +383,47 @@ const App: React.FC = () => {
             我的提醒器
           </Typography>
           <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-            <IconButton
-              onClick={() => { loadTasks(); loadAutoTasks(); }}
-              color="inherit"
-              sx={{
-                bgcolor: 'rgba(255,255,255,0.1)',
-                '&:hover': { bgcolor: 'rgba(255,255,255,0.2)' }
-              }}
-            >
-              <RefreshIcon />
-            </IconButton>
-            <Button
+            <ButtonGroup
               variant="contained"
-              startIcon={<DeleteIcon />}
-              onClick={() => setShowTruncateDialog(true)}
-              sx={{
-                ml: 1,
-                bgcolor: 'error.main',
-                '&:hover': { bgcolor: '#c62828' }
-              }}
+              color={tabValue === 2 ? 'error' : 'secondary'}
             >
-              截断日志
-            </Button>
-            <Button
-              variant="contained"
-              startIcon={<AddIcon />}
-              onClick={tabValue === 0 ? handleAddTask : handleAddAutoTask}
-              sx={{
-                ml: 2,
-                bgcolor: 'secondary.main',
-                '&:hover': { bgcolor: '#E64A19' }
-              }}
+              <Button
+                startIcon={tabValue === 2 ? <DeleteIcon /> : <AddIcon />}
+                onClick={() => {
+                  if (tabValue === 0) handleAddTask();
+                  else if (tabValue === 1) handleAddAutoTask();
+                  else setShowTruncateDialog(true);
+                }}
+              >
+                {tabValue === 0 ? '添加提醒事项' : tabValue === 1 ? '添加自动任务' : '截断日志'}
+              </Button>
+              <Button
+                size="small"
+                onClick={(e) => setActionMenuAnchor(e.currentTarget)}
+              >
+                <ArrowDropDownIcon />
+              </Button>
+            </ButtonGroup>
+            <Menu
+              anchorEl={actionMenuAnchor}
+              open={Boolean(actionMenuAnchor)}
+              onClose={() => setActionMenuAnchor(null)}
+              anchorOrigin={{ vertical: 'bottom', horizontal: 'right' }}
+              transformOrigin={{ vertical: 'top', horizontal: 'right' }}
             >
-              {tabValue === 0 ? '添加提醒事项' : '添加自动任务'}
-            </Button>
+              <MenuItem onClick={() => { loadTasks(); loadAutoTasks(); setActionMenuAnchor(null); }}>
+                <RefreshIcon fontSize="small" sx={{ mr: 1 }} /> 刷新
+              </MenuItem>
+              <MenuItem onClick={() => { setShowTruncateDialog(true); setActionMenuAnchor(null); }}>
+                <DeleteIcon fontSize="small" sx={{ mr: 1 }} /> 截断日志
+              </MenuItem>
+              <MenuItem onClick={() => { handleAddTask(); setActionMenuAnchor(null); }}>
+                <AddIcon fontSize="small" sx={{ mr: 1 }} /> 添加提醒事项
+              </MenuItem>
+              <MenuItem onClick={() => { handleAddAutoTask(); setActionMenuAnchor(null); }}>
+                <AutoAwesomeIcon fontSize="small" sx={{ mr: 1 }} /> 添加自动任务
+              </MenuItem>
+            </Menu>
           </Box>
         </Toolbar>
       </AppBar>
