@@ -13,6 +13,12 @@
 - **目标平台**: Windows 10+ (x64, NSIS 安装程序)
 - **语言**: TypeScript + React
 
+## 近期变更日志
+
+| 日期 | 变更内容 |
+|------|----------|
+| 2026-06-16 | 1. 手动任务列表和自动任务列表均添加序号显示 (`index + 1.`)<br>2. 手动任务 UI 文案统一为"事项"（任务→事项）<br>3. 日志查看模块移除 `log_view` 操作记录<br>4. 日志截断按钮从 LogViewer 内部移至顶部工具栏<br>5. 顶部工具栏三个操作按钮（刷新、截断日志、添加）合并为 `ButtonGroup` + 下拉菜单的动态按钮组，主按钮文字/图标随当前标签页动态变化 |
+
 ## 技术栈
 
 | 类别 | 技术 |
@@ -213,5 +219,5 @@ window.electronAPI = {
 ## 注意事项
 
 - **网络环境**: 在中国大陆构建时，`dist:win` 脚本已配置 npm 镜像和 electron-builder 二进制镜像 (npmmirror)
-- **Git 分支**: 当前分支 `reminder-v1.1`，最近提交 "Apply MVC framework" 引入模型层
+- **Git 分支**: 当前分支 `reminder-v1.1`，最近提交 "Merge action buttons into dynamic ButtonGroup with dropdown menu"
 - **SSH Key**: GitHub 推送使用 ed25519 密钥 (`~/.ssh/id_ed25519`)
