@@ -61,21 +61,21 @@ const TaskForm: React.FC<TaskFormProps> = ({ task, onSave, onCancel }) => {
     <form onSubmit={handleSubmit}>
       <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
         <TextField
-          label="任务标题"
+          label="事项标题"
           value={title}
           onChange={(e) => setTitle(e.target.value)}
           required
           fullWidth
-          placeholder="请输入任务标题"
+          placeholder="请输入事项标题"
         />
         <TextField
-          label="任务描述"
+          label="事项描述"
           value={description}
           onChange={(e) => setDescription(e.target.value)}
           multiline
           rows={3}
           fullWidth
-          placeholder="请输入任务描述（可选）"
+          placeholder="请输入事项描述（可选）"
         />
         <Box sx={{ display: 'flex', gap: 2 }}>
           <FormControl sx={{ flex: 1 }}>
@@ -135,7 +135,7 @@ const TaskForm: React.FC<TaskFormProps> = ({ task, onSave, onCancel }) => {
             variant="contained"
             sx={{ borderRadius: 2 }}
           >
-            {task ? '更新任务' : '保存任务'}
+            {task ? '更新事项' : '保存事项'}
           </Button>
         </Box>
       </Box>

@@ -80,7 +80,7 @@ function createTray(): void {
   }
 
   tray = new Tray(trayIcon);
-  tray.setToolTip('Task Reminder');
+  tray.setToolTip('MyReminder');
 
   const contextMenu = Menu.buildFromTemplate([
     {

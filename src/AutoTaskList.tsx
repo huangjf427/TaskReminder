@@ -149,7 +149,7 @@ const AutoTaskList: React.FC<AutoTaskListProps> = ({
                     <Grid item xs={12} sm={7}>
                       <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 1 }}>
                         <Typography variant="h6" component="div">
-                          {autoTask.title}
+                          {autoTasks.indexOf(autoTask) + 1}. {autoTask.title}
                         </Typography>
                         <Chip
                           label={getPriorityLabel(autoTask.priority)}

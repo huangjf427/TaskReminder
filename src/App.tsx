@@ -355,7 +355,7 @@ const App: React.FC = () => {
             <CheckCircleIcon />
           </Avatar>
           <Typography variant="h6" component="div" sx={{ flexGrow: 1 }}>
-            任务提醒器
+            我的提醒器
           </Typography>
           <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
             <IconButton 
@@ -393,7 +393,7 @@ const App: React.FC = () => {
           textColor="primary"
           centered
         >
-          <Tab icon={<CheckCircleIcon />} label="手动任务" />
+          <Tab icon={<CheckCircleIcon />} label="提醒事项" />
           <Tab icon={<AutoAwesomeIcon />} label="自动任务" />
           <Tab icon={<FileTextIcon />} label="操作日志" />
         </Tabs>
@@ -413,7 +413,7 @@ const App: React.FC = () => {
               }}
             >
               <Typography variant="h6" sx={{ mb: 2, fontWeight: 'bold' }}>
-                {editingTask ? '编辑任务' : '添加新任务'}
+                {editingTask ? '编辑任务' : '添加新事项'}
               </Typography>
               <TaskForm
                 task={editingTask}

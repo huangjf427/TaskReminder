@@ -88,7 +88,7 @@ const TaskList: React.FC<TaskListProps> = ({
         </ToggleButtonGroup>
       </Box>
 
-      {/* 任务列表 */}
+      {/* 事项列表 */}
       <Paper 
         elevation={2} 
         sx={{ 
@@ -100,10 +100,10 @@ const TaskList: React.FC<TaskListProps> = ({
         {tasks.length === 0 ? (
           <Box sx={{ py: 8, textAlign: 'center' }}>
             <Typography variant="body1" color="text.secondary">
-              暂无任务
+              暂无事项
             </Typography>
             <Typography variant="body2" color="text.secondary" sx={{ mt: 1 }}>
-              点击"添加任务"按钮创建新任务
+              点击"添加事项"按钮创建新事项
             </Typography>
           </Box>
         ) : (
@@ -143,8 +143,8 @@ const TaskList: React.FC<TaskListProps> = ({
                     <ListItemText
                       primary={
                         <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, flexWrap: 'wrap' }}>
-                          <Typography 
-                            variant="subtitle1" 
+                          <Typography
+                            variant="subtitle1"
                             component="span"
                             sx={{
                               fontWeight: 'medium',
@@ -153,7 +153,7 @@ const TaskList: React.FC<TaskListProps> = ({
                               flex: 1,
                             }}
                           >
-                            {task.title}
+                            {index + 1}. {task.title}
                           </Typography>
                           {expired && (
                             <WarningIcon color="error" sx={{ fontSize: 20 }} />
