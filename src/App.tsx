@@ -13,9 +13,15 @@ import {
   Avatar,
   Tabs,
   Tab,
+  Dialog,
+  DialogTitle,
+  DialogContent,
+  DialogActions,
+  TextField,
 } from '@mui/material';
 import RefreshIcon from '@mui/icons-material/Refresh';
 import AddIcon from '@mui/icons-material/Add';
+import DeleteIcon from '@mui/icons-material/Delete';
 import CheckCircleIcon from '@mui/icons-material/CheckCircle';
 import AutoAwesomeIcon from '@mui/icons-material/AutoAwesome';
 import TaskList from './TaskList';
@@ -24,9 +30,12 @@ import AutoTaskList from './AutoTaskList';
 import AutoTaskForm from './AutoTaskForm';
 import LogViewer from './LogViewer';
 import { Task, AutoTask } from './types';
-import { 
-  addLog, 
-  getLogs 
+import {
+  addLog,
+  getLogs,
+  truncateLogs,
+  getLogCount,
+  getSystemLogCount
 } from './model/logModel';
 import FileTextIcon from '@mui/icons-material/Description';
 
@@ -78,10 +87,22 @@ const App: React.FC = () => {
   const [filter, setFilter] = useState<'all' | 'active' | 'completed' | 'expired'>('all');
   const [tabValue, setTabValue] = useState(0);
   const [logs, setLogs] = useState(getLogs());
+  const [showTruncateDialog, setShowTruncateDialog] = useState(false);
+  const [truncateCount, setTruncateCount] = useState(1000);
+  const [logCount, setLogCount] = useState(getLogCount());
+  const [systemLogCount, setSystemLogCount] = useState(getSystemLogCount());
 
   const refreshLogs = useCallback(() => {
     setLogs(getLogs());
+    setLogCount(getLogCount());
+    setSystemLogCount(getSystemLogCount());
   }, []);
+
+  const handleTruncate = () => {
+    truncateLogs(truncateCount);
+    refreshLogs();
+    setShowTruncateDialog(false);
+  };
 
   const [snackbarOpen, setSnackbarOpen] = useState(false);
   const [snackbarMessage, setSnackbarMessage] = useState('');
@@ -358,10 +379,10 @@ const App: React.FC = () => {
             我的提醒器
           </Typography>
           <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-            <IconButton 
-              onClick={() => { loadTasks(); loadAutoTasks(); }} 
+            <IconButton
+              onClick={() => { loadTasks(); loadAutoTasks(); }}
               color="inherit"
-              sx={{ 
+              sx={{
                 bgcolor: 'rgba(255,255,255,0.1)',
                 '&:hover': { bgcolor: 'rgba(255,255,255,0.2)' }
               }}
@@ -370,15 +391,27 @@ const App: React.FC = () => {
             </IconButton>
             <Button
               variant="contained"
+              startIcon={<DeleteIcon />}
+              onClick={() => setShowTruncateDialog(true)}
+              sx={{
+                ml: 1,
+                bgcolor: 'error.main',
+                '&:hover': { bgcolor: '#c62828' }
+              }}
+            >
+              截断日志
+            </Button>
+            <Button
+              variant="contained"
               startIcon={<AddIcon />}
               onClick={tabValue === 0 ? handleAddTask : handleAddAutoTask}
-              sx={{ 
+              sx={{
                 ml: 2,
                 bgcolor: 'secondary.main',
                 '&:hover': { bgcolor: '#E64A19' }
               }}
             >
-              {tabValue === 0 ? '添加任务' : '添加自动任务'}
+              {tabValue === 0 ? '添加提醒事项' : '添加自动任务'}
             </Button>
           </Box>
         </Toolbar>
@@ -413,7 +446,7 @@ const App: React.FC = () => {
               }}
             >
               <Typography variant="h6" sx={{ mb: 2, fontWeight: 'bold' }}>
-                {editingTask ? '编辑任务' : '添加新事项'}
+                {editingTask ? '编辑提醒事项' : '添加新提醒事项'}
               </Typography>
               <TaskForm
                 task={editingTask}
@@ -469,6 +502,31 @@ const App: React.FC = () => {
           <LogViewer logs={logs} onRefresh={refreshLogs} />
         </TabPanel>
       </Container>
+
+      {/* 日志截断对话框 */}
+      <Dialog open={showTruncateDialog} onClose={() => setShowTruncateDialog(false)}>
+        <DialogTitle>截断日志</DialogTitle>
+        <DialogContent>
+          <Typography variant="body1" sx={{ mb: 2 }}>
+            日志截断将保留指定数量的最新用户日志，系统日志不会被删除。
+          </Typography>
+          <TextField
+            label="保留日志数量"
+            type="number"
+            value={truncateCount}
+            onChange={(e) => setTruncateCount(Math.max(100, parseInt(e.target.value) || 1000))}
+            fullWidth
+            sx={{ mb: 2 }}
+          />
+          <Typography variant="body2" color="text.secondary">
+            当前日志总数: {logCount}（系统日志 {systemLogCount} 条不会被删除）
+          </Typography>
+        </DialogContent>
+        <DialogActions>
+          <Button onClick={() => setShowTruncateDialog(false)}>取消</Button>
+          <Button onClick={handleTruncate} color="error">确认截断</Button>
+        </DialogActions>
+      </Dialog>
 
       {/* 提示框 */}
       <Snackbar
