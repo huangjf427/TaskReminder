@@ -2,10 +2,14 @@ import { app, BrowserWindow, Tray, Menu, ipcMain, Notification, nativeImage, Nat
 import * as path from 'path';
 import { Task, AutoTask } from '../types';
 import { AutoTaskExecutionService } from './scriptExecutor';
-import { MemoryStore } from './memoryStore';
-import { addLog } from '../model/logModel';
+import { PersistedStore } from './memoryStore';
+import { addLog, initLogs, setStoreProvider, getLogs, truncateLogs, getLogCount, getSystemLogCount } from '../model/logModel';
 
-const store = new MemoryStore();
+const store = new PersistedStore();
+
+// Initialize the store provider for log persistence
+setStoreProvider(() => store);
+initLogs();
 
 const executionService = new AutoTaskExecutionService();
 
@@ -45,7 +49,7 @@ function createWindow(): void {
     mainWindow.loadURL('http://localhost:5174');
     mainWindow.webContents.openDevTools();
   } else {
-    mainWindow.loadFile(path.join(__dirname, '../dist/index.html'));
+    mainWindow.loadFile(path.join(__dirname, '../../dist/index.html'));
   }
 
   mainWindow.once('ready-to-show', () => {
@@ -67,7 +71,7 @@ function createWindow(): void {
 function createTray(): void {
   const iconPath = isDev
     ? path.join(__dirname, '../public/tray-icon.png')
-    : path.join(__dirname, '../dist/tray-icon.png');
+    : path.join(process.resourcesPath, 'app.asar.unpacked/dist/tray-icon.png');
 
   let trayIcon: NativeImage;
   try {
@@ -385,6 +389,23 @@ ipcMain.handle('execute-auto-task', async (_event, autoTask: AutoTask) => {
 
 ipcMain.handle('get-auto-task-execution-history', (_event, taskId: string) => {
   return executionService.getExecutionHistory(taskId);
+});
+
+// 日志 IPC 处理程序
+ipcMain.handle('get-logs', () => {
+  return getLogs();
+});
+
+ipcMain.handle('truncate-logs', (_event, keepCount: number) => {
+  return truncateLogs(keepCount);
+});
+
+ipcMain.handle('get-log-counts', () => {
+  return { total: getLogCount(), system: getSystemLogCount() };
+});
+
+ipcMain.handle('add-log', (_event, type: string, message: string, taskId?: string, taskTitle?: string, isSystemLog?: boolean) => {
+  return addLog(type as any, message, taskId, taskTitle, isSystemLog);
 });
 
 app.whenReady().then(() => {

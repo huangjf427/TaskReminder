@@ -54,4 +54,10 @@ contextBridge.exposeInMainWorld('electronAPI', {
   removeAutoTaskListener: (): void => {
     ipcRenderer.removeAllListeners('auto-task-executed');
   },
+
+  // 日志 API
+  getLogs: (): Promise<any[]> => ipcRenderer.invoke('get-logs'),
+  truncateLogs: (keepCount: number): Promise<{ removedCount: number; keptCount: number }> => ipcRenderer.invoke('truncate-logs', keepCount),
+  getLogCounts: (): Promise<{ total: number; system: number }> => ipcRenderer.invoke('get-log-counts'),
+  addLog: (type: string, message: string, taskId?: string, taskTitle?: string, isSystemLog?: boolean): Promise<any> => ipcRenderer.invoke('add-log', type, message, taskId, taskTitle, isSystemLog),
 });

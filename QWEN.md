@@ -17,6 +17,7 @@
 
 | 日期 | 变更内容 |
 |------|----------|
+| 2026-06-17 | **UI 现代化改造**: 1. 主题配色更新为现代 Indigo/Pink 渐变风格 (`#6366f1`/`#ec4899`)<br>2. 日志查看移至菜单栏图标弹窗，主界面仅保留手动任务/自动任务两个标签页<br>3. 任务卡片采用扁平化设计，悬停显示操作按钮<br>4. 自动任务卡片脚本预览采用等宽字体代码块<br>**生产路径修复**: 修复 `main.ts` 中 `loadFile` 路径从 `../dist/index.html` 改为 `../../dist/index.html`，解决打包后 `app.asar` 内资源加载失败问题<br>**数据持久化**: 1. `MemoryStore` 替换为基于 `electron-store` 的 `PersistedStore`，tasks/autoTasks/logs 全部持久化到磁盘<br>2. 日志操作 (`addLog`/`getLogs`/`truncateLogs`) 通过 IPC 与主进程通信<br>3. 应用重启后所有数据（任务、自动任务、日志）完整保留 |
 | 2026-06-16 | 1. 手动任务列表和自动任务列表均添加序号显示 (`index + 1.`)<br>2. 手动任务 UI 文案统一为"事项"（任务→事项）<br>3. 日志查看模块移除 `log_view` 操作记录<br>4. 日志截断按钮从 LogViewer 内部移至顶部工具栏<br>5. 顶部工具栏三个操作按钮（刷新、截断日志、添加）合并为 `ButtonGroup` + 下拉菜单的动态按钮组，主按钮文字/图标随当前标签页动态变化 |
 
 ## 技术栈
@@ -212,7 +213,7 @@ window.electronAPI = {
    - `src/types.ts`、`src/model/taskModel.ts` 都定义了 `Task` 接口（字段略有不同）
    - `src/preload.ts` 中的 `AutoTask` 接口使用另一套字段体系（cron / actionType 等），与 `src/types.ts` 不一致
    - `src/preload.ts` 与 `src/electron/preload.ts` 两个 preload 文件并存
-2. **存储层切换中**: 主进程 `main.ts` 当前使用 `MemoryStore` (进程内)，而 `model/*Model.ts` 使用 `localStorage`，原计划使用的 `electron-store` 尚未完全接入
+2. ~~**存储层切换中**: 主进程 `main.ts` 当前使用 `MemoryStore` (进程内)，而 `model/*Model.ts` 使用 `localStorage`，原计划使用的 `electron-store` 尚未完全接入~~ → **已解决**: 现已全面使用 `electron-store` (`PersistedStore`)，所有数据持久化到磁盘
 3. **提醒逻辑**: `ReminderModel` 基于 `defaultReminderTime` (默认 09:00) + `checkInterval` (默认 60s) 窗口判定，并非按每个任务的精确日历调度
 4. **托盘图标**: 需要 `public/tray-icon.png`，缺失时回退到生成的默认图标
 

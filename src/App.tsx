@@ -15,11 +15,6 @@ import {
   Avatar,
   Tabs,
   Tab,
-  Dialog,
-  DialogTitle,
-  DialogContent,
-  DialogActions,
-  TextField,
 } from '@mui/material';
 import RefreshIcon from '@mui/icons-material/Refresh';
 import AddIcon from '@mui/icons-material/Add';
@@ -32,14 +27,7 @@ import TaskForm from './TaskForm';
 import AutoTaskList from './AutoTaskList';
 import AutoTaskForm from './AutoTaskForm';
 import LogViewer from './LogViewer';
-import { Task, AutoTask } from './types';
-import {
-  addLog,
-  getLogs,
-  truncateLogs,
-  getLogCount,
-  getSystemLogCount
-} from './model/logModel';
+import { Task, AutoTask, LogEntry } from './types';
 import FileTextIcon from '@mui/icons-material/Description';
 
 declare global {
@@ -55,6 +43,11 @@ declare global {
       onAutoTaskExecuted: (callback: (event: any, data: { taskId: string; result: any }) => void) => void;
       removeReminderListener: () => void;
       removeAutoTaskListener: () => void;
+      // 日志 API
+      getLogs: () => Promise<any[]>;
+      truncateLogs: (keepCount: number) => Promise<{ removedCount: number; keptCount: number }>;
+      getLogCounts: () => Promise<{ total: number; system: number }>;
+      addLog: (type: string, message: string, taskId?: string, taskTitle?: string, isSystemLog?: boolean) => Promise<any>;
     };
   }
 }
@@ -89,24 +82,17 @@ const App: React.FC = () => {
   const [editingAutoTask, setEditingAutoTask] = useState<AutoTask | null>(null);
   const [filter, setFilter] = useState<'all' | 'active' | 'completed' | 'expired'>('all');
   const [tabValue, setTabValue] = useState(0);
-  const [logs, setLogs] = useState(getLogs());
-  const [showTruncateDialog, setShowTruncateDialog] = useState(false);
-  const [truncateCount, setTruncateCount] = useState(1000);
-  const [logCount, setLogCount] = useState(getLogCount());
-  const [systemLogCount, setSystemLogCount] = useState(getSystemLogCount());
+  const [logs, setLogs] = useState<LogEntry[]>([]);
   const [actionMenuAnchor, setActionMenuAnchor] = useState<null | HTMLElement>(null);
 
-  const refreshLogs = useCallback(() => {
-    setLogs(getLogs());
-    setLogCount(getLogCount());
-    setSystemLogCount(getSystemLogCount());
+  const refreshLogs = useCallback(async () => {
+    try {
+      const fetchedLogs = await window.electronAPI.getLogs();
+      setLogs(fetchedLogs);
+    } catch {
+      setLogs([]);
+    }
   }, []);
-
-  const handleTruncate = () => {
-    truncateLogs(truncateCount);
-    refreshLogs();
-    setShowTruncateDialog(false);
-  };
 
   const [snackbarOpen, setSnackbarOpen] = useState(false);
   const [snackbarMessage, setSnackbarMessage] = useState('');
@@ -153,7 +139,7 @@ const App: React.FC = () => {
     loadAutoTasks();
 
     window.electronAPI.onReminderTriggered((_event, task: Task) => {
-      addLog('task_remind', `任务提醒: ${task.title}`, task.id, task.title);
+      window.electronAPI.addLog('task_remind', `任务提醒: ${task.title}`, task.id, task.title);
       setSnackbarMessage(`任务提醒：${task.title}`);
       setSnackbarSeverity('info');
       setSnackbarOpen(true);
@@ -163,13 +149,13 @@ const App: React.FC = () => {
     window.electronAPI.onAutoTaskExecuted((_event, data) => {
       const autoTask = autoTasks.find(t => t.id === data.taskId);
       if (autoTask) {
-        addLog('auto_task_end', 
+        window.electronAPI.addLog('auto_task_end', 
           `自动任务执行${data.result.success ? '成功' : '失败'}: ${autoTask.title}`, 
           autoTask.id, 
           autoTask.title
         );
         if (data.result.output) {
-          addLog('auto_task_output', 
+          window.electronAPI.addLog('auto_task_output', 
             `自动任务输出: ${data.result.output.substring(0, 200)}${data.result.output.length > 200 ? '...' : ''}`, 
             autoTask.id, 
             autoTask.title
@@ -214,7 +200,7 @@ const App: React.FC = () => {
   const handleDeleteTask = (taskId: string) => {
     const task = tasks.find(t => t.id === taskId);
     if (task) {
-      addLog('task_delete', `删除任务: ${task.title}`, task.id, task.title);
+      window.electronAPI.addLog('task_delete', `删除任务: ${task.title}`, task.id, task.title);
     }
     const newTasks = tasks.filter((t) => t.id !== taskId);
     saveTasks(newTasks);
@@ -227,7 +213,7 @@ const App: React.FC = () => {
   const handleDeleteAutoTask = (taskId: string) => {
     const task = autoTasks.find(t => t.id === taskId);
     if (task) {
-      addLog('task_delete', `删除自动任务: ${task.title}`, task.id, task.title);
+      window.electronAPI.addLog('task_delete', `删除自动任务: ${task.title}`, task.id, task.title);
     }
     const newAutoTasks = autoTasks.filter((t) => t.id !== taskId);
     saveAutoTasks(newAutoTasks);
@@ -242,7 +228,7 @@ const App: React.FC = () => {
       if (t.id === taskId) {
         const newCompleted = !t.completed;
         if (newCompleted) {
-          addLog('task_complete', `完成任务: ${t.title}`, t.id, t.title);
+          window.electronAPI.addLog('task_complete', `完成任务: ${t.title}`, t.id, t.title);
         }
         return { ...t, completed: newCompleted };
       }
@@ -256,7 +242,7 @@ const App: React.FC = () => {
     const newAutoTasks = autoTasks.map((t) => {
       if (t.id === taskId) {
         const newEnabled = !t.enabled;
-        addLog('task_edit', `自动任务${newEnabled ? '启用' : '禁用'}: ${t.title}`, t.id, t.title);
+        window.electronAPI.addLog('task_edit', `自动任务${newEnabled ? '启用' : '禁用'}: ${t.title}`, t.id, t.title);
         return { ...t, enabled: newEnabled };
       }
       return t;
@@ -271,10 +257,10 @@ const App: React.FC = () => {
   const handleSaveTask = (task: Task) => {
     let newTasks: Task[];
     if (editingTask) {
-      addLog('task_edit', `编辑任务: ${task.title}`, task.id, task.title);
+      window.electronAPI.addLog('task_edit', `编辑任务: ${task.title}`, task.id, task.title);
       newTasks = tasks.map((t) => (t.id === task.id ? task : t));
     } else {
-      addLog('task_create', `创建任务: ${task.title}`, task.id, task.title);
+      window.electronAPI.addLog('task_create', `创建任务: ${task.title}`, task.id, task.title);
       newTasks = [...tasks, task];
     }
     saveTasks(newTasks);
@@ -289,10 +275,10 @@ const App: React.FC = () => {
   const handleSaveAutoTask = (autoTask: AutoTask) => {
     let newAutoTasks: AutoTask[];
     if (editingAutoTask) {
-      addLog('task_edit', `编辑自动任务: ${autoTask.title}`, autoTask.id, autoTask.title);
+      window.electronAPI.addLog('task_edit', `编辑自动任务: ${autoTask.title}`, autoTask.id, autoTask.title);
       newAutoTasks = autoTasks.map((t) => (t.id === autoTask.id ? autoTask : t));
     } else {
-      addLog('task_create', `创建自动任务: ${autoTask.title}`, autoTask.id, autoTask.title);
+      window.electronAPI.addLog('task_create', `创建自动任务: ${autoTask.title}`, autoTask.id, autoTask.title);
       newAutoTasks = [...autoTasks, autoTask];
     }
     saveAutoTasks(newAutoTasks);
@@ -392,7 +378,6 @@ const App: React.FC = () => {
                 onClick={() => {
                   if (tabValue === 0) handleAddTask();
                   else if (tabValue === 1) handleAddAutoTask();
-                  else setShowTruncateDialog(true);
                 }}
               >
                 {tabValue === 0 ? '添加提醒事项' : tabValue === 1 ? '添加自动任务' : '截断日志'}
@@ -413,9 +398,6 @@ const App: React.FC = () => {
             >
               <MenuItem onClick={() => { loadTasks(); loadAutoTasks(); setActionMenuAnchor(null); }}>
                 <RefreshIcon fontSize="small" sx={{ mr: 1 }} /> 刷新
-              </MenuItem>
-              <MenuItem onClick={() => { setShowTruncateDialog(true); setActionMenuAnchor(null); }}>
-                <DeleteIcon fontSize="small" sx={{ mr: 1 }} /> 截断日志
               </MenuItem>
               <MenuItem onClick={() => { handleAddTask(); setActionMenuAnchor(null); }}>
                 <AddIcon fontSize="small" sx={{ mr: 1 }} /> 添加提醒事项
@@ -513,31 +495,6 @@ const App: React.FC = () => {
           <LogViewer logs={logs} onRefresh={refreshLogs} />
         </TabPanel>
       </Container>
-
-      {/* 日志截断对话框 */}
-      <Dialog open={showTruncateDialog} onClose={() => setShowTruncateDialog(false)}>
-        <DialogTitle>截断日志</DialogTitle>
-        <DialogContent>
-          <Typography variant="body1" sx={{ mb: 2 }}>
-            日志截断将保留指定数量的最新用户日志，系统日志不会被删除。
-          </Typography>
-          <TextField
-            label="保留日志数量"
-            type="number"
-            value={truncateCount}
-            onChange={(e) => setTruncateCount(Math.max(100, parseInt(e.target.value) || 1000))}
-            fullWidth
-            sx={{ mb: 2 }}
-          />
-          <Typography variant="body2" color="text.secondary">
-            当前日志总数: {logCount}（系统日志 {systemLogCount} 条不会被删除）
-          </Typography>
-        </DialogContent>
-        <DialogActions>
-          <Button onClick={() => setShowTruncateDialog(false)}>取消</Button>
-          <Button onClick={handleTruncate} color="error">确认截断</Button>
-        </DialogActions>
-      </Dialog>
 
       {/* 提示框 */}
       <Snackbar

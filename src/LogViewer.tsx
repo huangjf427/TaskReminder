@@ -1,21 +1,26 @@
 import { useState, useEffect } from 'react';
-import {
-  Box,
-  Typography,
-  Paper,
-  Chip,
+import { 
+  Box, 
+  Typography, 
+  Paper, 
+  Chip, 
+  Button, 
+  Dialog, 
+  DialogTitle, 
+  DialogContent, 
+  DialogActions,
   TextField,
   CircularProgress,
   Tooltip,
   IconButton
 } from '@mui/material';
 import RefreshCwIcon from '@mui/icons-material/Refresh';
+import Trash2Icon from '@mui/icons-material/Delete';
 import { LogEntry, LogType } from './types';
-import {
-  getLogCount,
-  getSystemLogCount,
+import { 
   getLogTypeLabel,
-  getLogTypeColor
+  getLogTypeColor,
+  addLog
 } from './model/logModel';
 
 interface LogViewerProps {
@@ -27,20 +32,39 @@ export default function LogViewer({ logs, onRefresh }: LogViewerProps) {
   const [loading, setLoading] = useState(true);
   const [filterType, setFilterType] = useState<LogType | 'all'>('all');
   const [searchText, setSearchText] = useState('');
+  const [showTruncateDialog, setShowTruncateDialog] = useState(false);
+  const [truncateCount, setTruncateCount] = useState(1000);
   const [logCount, setLogCount] = useState(0);
   const [systemLogCount, setSystemLogCount] = useState(0);
 
-  const refreshView = () => {
+  const refreshView = async () => {
     setLoading(true);
-    setLogCount(getLogCount());
-    setSystemLogCount(getSystemLogCount());
+    try {
+      const counts = await window.electronAPI.getLogCounts();
+      setLogCount(counts.total);
+      setSystemLogCount(counts.system);
+    } catch {
+      setLogCount(0);
+      setSystemLogCount(0);
+    }
     onRefresh();
     setLoading(false);
   };
 
   useEffect(() => {
+    addLog('log_view', '查看日志列表', undefined, undefined, true);
     refreshView();
   }, []);
+
+  const handleTruncate = async () => {
+    try {
+      await window.electronAPI.truncateLogs(truncateCount);
+      refreshView();
+    } catch (error) {
+      console.error('截断日志失败:', error);
+    }
+    setShowTruncateDialog(false);
+  };
 
   const handleFilterChange = (event: React.ChangeEvent<HTMLSelectElement>) => {
     setFilterType(event.target.value as LogType | 'all');
@@ -66,7 +90,7 @@ export default function LogViewer({ logs, onRefresh }: LogViewerProps) {
     });
   };
 
-  const logTypes: (LogType | 'all')[] = ['all', 'task_create', 'task_edit', 'task_delete', 'task_complete', 'task_remind', 'auto_task_start', 'auto_task_end', 'auto_task_output', 'log_truncate'];
+  const logTypes: (LogType | 'all')[] = ['all', 'task_create', 'task_edit', 'task_delete', 'task_complete', 'task_remind', 'auto_task_start', 'auto_task_end', 'auto_task_output', 'log_view', 'log_truncate'];
 
   return (
     <Box sx={{ p: 3, maxHeight: 'calc(100vh - 64px)', overflow: 'auto' }}>
@@ -83,6 +107,14 @@ export default function LogViewer({ logs, onRefresh }: LogViewerProps) {
           <IconButton onClick={refreshView} color="primary" title="刷新日志">
             <RefreshCwIcon />
           </IconButton>
+          <Button
+            variant="contained"
+            color="error"
+            startIcon={<Trash2Icon />}
+            onClick={() => setShowTruncateDialog(true)}
+          >
+            截断日志
+          </Button>
         </Box>
       </Box>
 
@@ -177,6 +209,29 @@ export default function LogViewer({ logs, onRefresh }: LogViewerProps) {
         </Box>
       )}
 
+      <Dialog open={showTruncateDialog} onClose={() => setShowTruncateDialog(false)}>
+        <DialogTitle>截断日志</DialogTitle>
+        <DialogContent>
+          <Typography variant="body1" sx={{ mb: 2 }}>
+            日志截断将保留指定数量的最新用户日志，系统日志（日志查看/截断操作）不会被删除。
+          </Typography>
+          <TextField
+            label="保留日志数量"
+            type="number"
+            value={truncateCount}
+            onChange={(e) => setTruncateCount(Math.max(100, parseInt(e.target.value) || 1000))}
+            fullWidth
+            sx={{ mb: 2 }}
+          />
+          <Typography variant="body2" color="text.secondary">
+            当前日志总数: {logCount}（系统日志 {systemLogCount} 条不会被删除）
+          </Typography>
+        </DialogContent>
+        <DialogActions>
+          <Button onClick={() => setShowTruncateDialog(false)}>取消</Button>
+          <Button onClick={handleTruncate} color="error">确认截断</Button>
+        </DialogActions>
+      </Dialog>
     </Box>
   );
 }

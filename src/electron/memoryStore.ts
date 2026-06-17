@@ -1,30 +1,35 @@
+import Store from 'electron-store';
 import { Task, AutoTask } from '../types';
 
 interface StoreSchema {
   tasks: Task[];
   autoTasks: AutoTask[];
+  logs: any[];
 }
 
-export class MemoryStore {
-  private data: StoreSchema;
+export class PersistedStore {
+  private store: Store<StoreSchema>;
 
   constructor() {
-    this.data = {
-      tasks: [],
-      autoTasks: []
-    };
+    this.store = new Store<StoreSchema>({
+      defaults: {
+        tasks: [],
+        autoTasks: [],
+        logs: [],
+      },
+    });
   }
 
   get<T extends keyof StoreSchema>(key: T, defaultValue?: StoreSchema[T]): StoreSchema[T] {
-    const value = this.data[key];
+    const value = this.store.get(key);
     return value !== undefined ? value : (defaultValue as StoreSchema[T]);
   }
 
   set<T extends keyof StoreSchema>(key: T, value: StoreSchema[T]): void {
-    this.data[key] = value;
+    this.store.set(key, value);
   }
 
   has(key: keyof StoreSchema): boolean {
-    return key in this.data;
+    return this.store.has(key);
   }
 }

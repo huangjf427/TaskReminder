@@ -1,6 +1,36 @@
 import { LogEntry, LogType } from '../types';
 
 let logs: LogEntry[] = [];
+let storeProvider: (() => any) | null = null;
+
+export function setStoreProvider(provider: () => any): void {
+  storeProvider = provider;
+}
+
+function getStore(): any | null {
+  return storeProvider ? storeProvider() : null;
+}
+
+function persistLogs(): void {
+  const store = getStore();
+  if (store) {
+    store.set('logs', logs);
+  }
+}
+
+function loadLogsFromStore(): void {
+  const store = getStore();
+  if (store) {
+    const stored = store.get('logs');
+    if (Array.isArray(stored)) {
+      logs = stored;
+    }
+  }
+}
+
+export function initLogs(): void {
+  loadLogsFromStore();
+}
 
 export function addLog(type: LogType, message: string, taskId?: string, taskTitle?: string, isSystemLog: boolean = false): LogEntry {
   const logEntry: LogEntry = {
@@ -13,6 +43,7 @@ export function addLog(type: LogType, message: string, taskId?: string, taskTitl
     isSystemLog
   };
   logs.push(logEntry);
+  persistLogs();
   return logEntry;
 }
 
