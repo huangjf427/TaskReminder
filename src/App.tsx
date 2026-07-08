@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import {
   Container,
   Typography,
@@ -134,6 +134,13 @@ const App: React.FC = () => {
     }
   }, []);
 
+  // 使用 ref 持有最新的 autoTasks，供事件回调读取，避免将 autoTasks 放进
+  // 订阅 effect 的依赖数组而导致无限重渲染循环。
+  const autoTasksRef = useRef<AutoTask[]>([]);
+  useEffect(() => {
+    autoTasksRef.current = autoTasks;
+  }, [autoTasks]);
+
   useEffect(() => {
     loadTasks();
     loadAutoTasks();
@@ -147,17 +154,17 @@ const App: React.FC = () => {
     });
 
     window.electronAPI.onAutoTaskExecuted((_event, data) => {
-      const autoTask = autoTasks.find(t => t.id === data.taskId);
+      const autoTask = autoTasksRef.current.find(t => t.id === data.taskId);
       if (autoTask) {
-        window.electronAPI.addLog('auto_task_end', 
-          `自动任务执行${data.result.success ? '成功' : '失败'}: ${autoTask.title}`, 
-          autoTask.id, 
+        window.electronAPI.addLog('auto_task_end',
+          `自动任务执行${data.result.success ? '成功' : '失败'}: ${autoTask.title}`,
+          autoTask.id,
           autoTask.title
         );
         if (data.result.output) {
-          window.electronAPI.addLog('auto_task_output', 
-            `自动任务输出: ${data.result.output.substring(0, 200)}${data.result.output.length > 200 ? '...' : ''}`, 
-            autoTask.id, 
+          window.electronAPI.addLog('auto_task_output',
+            `自动任务输出: ${data.result.output.substring(0, 200)}${data.result.output.length > 200 ? '...' : ''}`,
+            autoTask.id,
             autoTask.title
           );
         }
@@ -175,7 +182,7 @@ const App: React.FC = () => {
       window.electronAPI.removeReminderListener();
       window.electronAPI.removeAutoTaskListener();
     };
-  }, [loadTasks, loadAutoTasks, autoTasks]);
+  }, [loadTasks, loadAutoTasks, refreshLogs]);
 
   const handleAddTask = () => {
     setEditingTask(null);

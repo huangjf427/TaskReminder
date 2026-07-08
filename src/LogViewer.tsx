@@ -19,8 +19,7 @@ import Trash2Icon from '@mui/icons-material/Delete';
 import { LogEntry, LogType } from './types';
 import { 
   getLogTypeLabel,
-  getLogTypeColor,
-  addLog
+  getLogTypeColor
 } from './model/logModel';
 
 interface LogViewerProps {
@@ -52,7 +51,6 @@ export default function LogViewer({ logs, onRefresh }: LogViewerProps) {
   };
 
   useEffect(() => {
-    addLog('log_view', '查看日志列表', undefined, undefined, true);
     refreshView();
   }, []);
 
